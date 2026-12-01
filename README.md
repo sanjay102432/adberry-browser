@@ -34,7 +34,7 @@
 
 - [Quick facts](#-quick-facts)
 - [What AdBerry is — and isn't](#-what-adberry-is--and-isnt)
-- [The interface](#️-the-interface)
+- [The interface](#-the-interface)
 - [Features](#-features)
 - [Architecture](#-architecture)
   - [Request pipeline](#request-pipeline)
@@ -49,7 +49,7 @@
 - [Filter pipeline](#-filter-pipeline)
 - [Privacy & permissions](#-privacy--permissions)
 - [FAQ and limitations](#-faq-and-limitations)
-- [Roadmap](#️-roadmap)
+- [Roadmap](#-roadmap)
 - [Documentation](#-documentation)
 - [Credits](#-credits)
 - [License](#-license)
