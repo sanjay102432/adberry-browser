@@ -1,0 +1,38 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Android
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Signing material — never commit these
+keystore.jks
+*.jks
+*.keystore
+key.properties
+
+# IDE / editor
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Large filter sources are downloaded, not versioned.
+# Recreate with the commands in docs/BUILDING.md.
+tools/filters/
+
+# Local release output
+release/

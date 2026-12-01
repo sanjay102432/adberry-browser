@@ -1,0 +1,110 @@
+package com.samosa.minitube;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+final class Prefs {
+
+    private static final String DOWNLOAD_IDS = "download_ids";
+
+    private final SharedPreferences sp;
+
+    Prefs(Context context) {
+        sp = context.getSharedPreferences("minitube", Context.MODE_PRIVATE);
+    }
+
+    boolean adblock() {
+        return sp.getBoolean("adblock", true);
+    }
+
+    void setAdblock(boolean value) {
+        sp.edit().putBoolean("adblock", value).apply();
+    }
+
+    boolean blockAdult() {
+        return sp.getBoolean("block_adult", true);
+    }
+
+    void setBlockAdult(boolean value) {
+        sp.edit().putBoolean("block_adult", value).apply();
+    }
+
+    boolean desktop() {
+        return sp.getBoolean("desktop", false);
+    }
+
+    void setDesktop(boolean value) {
+        sp.edit().putBoolean("desktop", value).apply();
+    }
+
+    /** 0 = dark, 1 = AMOLED, 2-4 = preset gradients, 5 = custom gradient, 6 = image. */
+    int theme() {
+        return sp.getInt("theme", 0);
+    }
+
+    void setTheme(int value) {
+        sp.edit().putInt("theme", value).apply();
+    }
+
+    int themeStart() {
+        return sp.getInt("theme_start", 0xFF0F2027);
+    }
+
+    int themeEnd() {
+        return sp.getInt("theme_end", 0xFF2C5364);
+    }
+
+    void setThemeGradient(int start, int end) {
+        sp.edit().putInt("theme_start", start).putInt("theme_end", end).apply();
+    }
+
+    void addDownloadId(long id) {
+        String value = Long.toString(id);
+        String current = sp.getString(DOWNLOAD_IDS, "");
+        if (current.isEmpty()) {
+            sp.edit().putString(DOWNLOAD_IDS, value).apply();
+        } else if (!current.equals(value) && !current.startsWith(value + ",")
+                && !current.contains("," + value + ",")
+                && !current.endsWith("," + value)) {
+            // Newest first.
+            sp.edit().putString(DOWNLOAD_IDS, value + "," + current).apply();
+        }
+    }
+
+    long[] downloadIds() {
+        String raw = sp.getString(DOWNLOAD_IDS, "");
+        if (raw.isEmpty()) {
+            return new long[0];
+        }
+        String[] parts = raw.split(",");
+        long[] ids = new long[parts.length];
+        int count = 0;
+        for (String part : parts) {
+            try {
+                ids[count++] = Long.parseLong(part.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (count == ids.length) {
+            return ids;
+        }
+        long[] trimmed = new long[count];
+        System.arraycopy(ids, 0, trimmed, 0, count);
+        return trimmed;
+    }
+
+    void removeDownloadId(long id) {
+        long[] ids = downloadIds();
+        StringBuilder out = new StringBuilder();
+        for (long value : ids) {
+            if (value == id) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append(',');
+            }
+            out.append(value);
+        }
+        sp.edit().putString(DOWNLOAD_IDS, out.toString()).apply();
+    }
+}

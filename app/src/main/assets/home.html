@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AdBerry</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(1100px 550px at 50% -12%, #2a1216 0%, #0e1014 58%);
+    color: #e8eaed;
+    font-family: -apple-system, Roboto, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 28px 20px;
+  }
+  .wrap { width: 100%; max-width: 520px; text-align: center; }
+  .logo {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: #000; border: 1px solid #2b3140; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 32px rgba(255, 77, 77, .28);
+    margin-bottom: 18px;
+  }
+  .logo img { width: 100%; height: 100%; display: block; }
+  h1 { font-size: 27px; margin: 0 0 4px; letter-spacing: -.5px; }
+  p.tag { color: #9aa1ac; font-size: 13px; margin: 0 0 26px; }
+  form {
+    display: flex; gap: 8px; background: #1e222b;
+    border: 1px solid #2b3140; border-radius: 16px; padding: 6px;
+  }
+  input {
+    flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
+    color: #e8eaed; font-size: 16px; padding: 12px 14px;
+  }
+  input::placeholder { color: #6b7280; }
+  button {
+    background: #ff4d4d; color: #fff; border: 0; border-radius: 12px;
+    padding: 0 18px; font-size: 14px; font-weight: 600;
+  }
+  button:active { background: #e03b3b; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 10px; margin-top: 22px;
+  }
+  .grid > a, .grid > .tile {
+    position: relative;
+    display: flex; align-items: center; gap: 10px;
+    background: #151922; border: 1px solid #232a36; border-radius: 14px;
+    padding: 14px; color: #c7ccd4; text-decoration: none;
+    font-size: 13px; font-weight: 500; text-align: left;
+    min-width: 0;
+  }
+  .grid > a:active, .grid > .tile:active { background: #1c212c; }
+  .grid > a.wide { grid-column: span 2; }
+  .grid .ico {
+    width: 22px; height: 22px; flex: 0 0 22px;
+    object-fit: contain; display: block;
+  }
+  .grid .ico.letter {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: #2b3140; color: #e8eaed;
+    font-size: 12px; font-weight: 700;
+  }
+  .grid .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid > .tile { padding: 0; }
+  .grid > .tile > a {
+    display: flex; align-items: center; gap: 10px;
+    flex: 1; min-width: 0; padding: 14px 28px 14px 14px;
+    color: inherit; text-decoration: none;
+    font-size: 13px; font-weight: 500;
+  }
+  .grid .rm {
+    position: absolute; top: 5px; right: 5px;
+    width: 20px; height: 20px; padding: 0; border-radius: 50%;
+    background: #2b3140; color: #9aa1ac; font-size: 14px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; z-index: 2;
+  }
+  .grid .rm:active { background: #3a4150; }
+  .add {
+    margin-top: 10px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: transparent; border: 1px dashed #3a4150; border-radius: 14px;
+    color: #9aa1ac; padding: 13px; font-size: 13px; font-weight: 600;
+  }
+  .add:active { background: #151922; color: #e8eaed; }
+  .foot { margin-top: 28px; color: #5c6472; font-size: 11px; line-height: 1.5; }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(0, 0, 0, .62);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal[hidden] { display: none; }
+  .sheet {
+    width: 100%; max-width: 360px; text-align: left;
+    background: #171a21; border: 1px solid #2b3140; border-radius: 18px;
+    padding: 20px;
+  }
+  .sheet h2 { font-size: 18px; margin: 0 0 14px; letter-spacing: -.2px; }
+  .sheet label { display: block; font-size: 12px; color: #9aa1ac; margin-bottom: 12px; }
+  .sheet input {
+    width: 100%; margin-top: 6px; padding: 11px 12px;
+    background: #0e1014; border: 1px solid #2b3140; border-radius: 10px;
+    color: #e8eaed; font-size: 15px;
+  }
+  .sheet input:focus { border-color: #ff4d4d; }
+  .sheet .err { color: #ff6b6b; font-size: 12px; min-height: 16px; margin: 0 0 10px; }
+  .sheet .row { display: flex; gap: 8px; }
+  .sheet .row button { flex: 1; padding: 11px; border-radius: 11px; font-size: 14px; }
+  .ghost { background: #262b36; color: #c7ccd4; }
+  .ghost:active { background: #303645; }
+  .primary { background: #ff4d4d; color: #fff; }
+  .primary:active { background: #e03b3b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><img src="icons/adberry.png" alt="AdBerry"></div>
+  <h1>AdBerry</h1>
+  <p class="tag">fast &middot; private &middot; ad-light</p>
+
+  <form action="https://www.google.com/search" method="get">
+    <input name="q" placeholder="Search or type a URL" autocomplete="off"
+           autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <input type="hidden" name="safe" value="active" id="safeField">
+    <button type="submit">Go</button>
+  </form>
+
+  <div class="grid" id="grid">
+    <a href="https://www.tradingview.com/"><img class="ico" src="icons/tradingview.png" alt=""><span class="label">TradingView</span></a>
+    <a href="https://www.forexfactory.com/"><img class="ico" src="icons/forexfactory.png" alt=""><span class="label">Forex Factory</span></a>
+    <a href="https://www.reddit.com/"><img class="ico" src="icons/reddit.png" alt=""><span class="label">Reddit</span></a>
+    <a href="https://news.google.com/"><img class="ico" src="icons/news.png" alt=""><span class="label">News</span></a>
+    <a href="https://gemini.google.com/"><img class="ico" src="icons/gemini.png" alt=""><span class="label">Gemini</span></a>
+    <a href="https://chatgpt.com/"><img class="ico" src="icons/chatgpt.svg" alt=""><span class="label">ChatGPT</span></a>
+    <a class="wide" href="https://chat.deepseek.com/"><img class="ico" src="icons/deepseek.svg" alt=""><span class="label">DeepSeek</span></a>
+  </div>
+
+  <button class="add" id="addBtn" type="button">+ Add shortcut</button>
+
+  <div class="foot">Ads and trackers are blocked on the web.<br>
+    YouTube in-stream ads are skipped on a best-effort basis.</div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet">
+    <h2>Add shortcut</h2>
+    <label>Name
+      <input id="sName" maxlength="30" placeholder="My site" autocomplete="off">
+    </label>
+    <label>Address
+      <input id="sUrl" placeholder="example.com" inputmode="url"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <p class="err" id="sErr"></p>
+    <div class="row">
+      <button class="ghost" id="sCancel" type="button">Cancel</button>
+      <button class="primary" id="sSave" type="button">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'minitube.shortcuts';
+  var grid = document.getElementById('grid');
+  var modal = document.getElementById('modal');
+  var nameInput = document.getElementById('sName');
+  var urlInput = document.getElementById('sUrl');
+  var err = document.getElementById('sErr');
+
+  // SafeSearch follows the 18+ setting.
+  try {
+    if (window.MiniAdblock && !window.MiniAdblock.adult()) {
+      var safe = document.getElementById('safeField');
+      if (safe) safe.parentNode.removeChild(safe);
+    }
+  } catch (e) {}
+
+  function load() {
+    try {
+      var value = JSON.parse(localStorage.getItem(KEY) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function normalize(raw) {
+    raw = (raw || '').trim();
+    if (!raw) return '';
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    return raw;
+  }
+
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./i, ''); } catch (e) { return url; }
+  }
+
+  function faviconFor(url) {
+    try {
+      return 'https://www.google.com/s2/favicons?sz=64&domain='
+        + encodeURIComponent(new URL(url).hostname);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function close() {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    if (history.state && history.state.mtModal) {
+      history.back();
+    }
+  }
+
+  function open() {
+    nameInput.value = '';
+    urlInput.value = '';
+    err.textContent = '';
+    modal.hidden = false;
+    try { history.pushState({ mtModal: true }, ''); } catch (e) {}
+    setTimeout(function () { urlInput.focus(); }, 60);
+  }
+
+  function add() {
+    var url = normalize(urlInput.value);
+    if (!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url)) {
+      err.textContent = 'Enter a valid website address.';
+      return;
+    }
+    var name = nameInput.value.trim() || hostOf(url);
+    if (name.length > 30) name = name.slice(0, 30);
+    var list = load();
+    if (list.length >= 20) {
+      err.textContent = 'You can add up to 20 shortcuts.';
+      return;
+    }
+    list.push({ name: name, url: url });
+    save(list);
+    renderCustom();
+    close();
+  }
+
+  function renderCustom() {
+    Array.prototype.forEach.call(grid.querySelectorAll('.tile'), function (node) {
+      node.remove();
+    });
+    load().forEach(function (item, index) {
+      var cell = document.createElement('div');
+      cell.className = 'tile';
+
+      var link = document.createElement('a');
+      link.href = item.url;
+
+      var icon = document.createElement('img');
+      icon.className = 'ico';
+      icon.alt = '';
+      icon.src = faviconFor(item.url);
+      icon.onerror = function () {
+        if (!icon.parentNode) return;
+        var letter = document.createElement('span');
+        letter.className = 'ico letter';
+        letter.textContent = (item.name || '?').charAt(0).toUpperCase();
+        link.replaceChild(letter, icon);
+      };
+
+      var label = document.createElement('span');
+      label.className = 'label';
+      label.textContent = item.name;
+
+      link.appendChild(icon);
+      link.appendChild(label);
+
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'rm';
+      remove.textContent = '\u00D7';
+      remove.setAttribute('aria-label', 'Remove ' + item.name);
+      remove.onclick = function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (confirm('Remove "' + item.name + '"?')) {
+          var list = load();
+          list.splice(index, 1);
+          save(list);
+          renderCustom();
+        }
+      };
+
+      cell.appendChild(link);
+      cell.appendChild(remove);
+      grid.appendChild(cell);
+    });
+  }
+
+  document.getElementById('addBtn').onclick = open;
+  document.getElementById('sCancel').onclick = close;
+  document.getElementById('sSave').onclick = add;
+
+  modal.onclick = function (event) {
+    if (event.target === modal) close();
+  };
+
+  [nameInput, urlInput].forEach(function (input) {
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        add();
+      }
+    });
+  });
+
+  window.onpopstate = function () {
+    if (!modal.hidden) modal.hidden = true;
+  };
+
+  renderCustom();
+})();
+</script>
+<script src="theme.js"></script>
+</body>
+</html>

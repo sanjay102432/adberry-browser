@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="AdBerry Browser">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff4d4d" stop-opacity="0.38"/>
+      <stop offset="70%" stop-color="#ff4d4d" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#ff4d4d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1014"/>
+      <stop offset="1" stop-color="#171a21"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="280" fill="url(#bg)"/>
+  <circle cx="235" cy="140" r="225" fill="url(#glow)"/>
+
+  <g transform="translate(110,80)">
+    <rect width="120" height="120" rx="28" fill="#05070a" stroke="#2b3140" stroke-width="2"/>
+    <rect x="26" y="38" width="68" height="46" rx="8" fill="#f5f6f8"/>
+    <rect x="26" y="38" width="68" height="13" rx="6" fill="#e3e6eb"/>
+    <circle cx="45" cy="44.5" r="2.6" fill="#ff4d4d"/>
+    <circle cx="54" cy="44.5" r="2.6" fill="#c7ccd4"/>
+    <circle cx="63" cy="44.5" r="2.6" fill="#c7ccd4"/>
+    <circle cx="60" cy="62" r="8" fill="#ff4d4d"/>
+    <ellipse cx="60" cy="61" rx="46" ry="12" fill="none" stroke="#ff4d4d" stroke-width="5" transform="rotate(-18 60 61)"/>
+  </g>
+
+  <text x="268" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="66" font-weight="700" fill="#f2f4f7">AdBerry</text>
+  <text x="271" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="25" fill="#9aa1ac">tiny browser · ad-light · open source</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">
+    <rect x="271" y="198" width="112" height="36" rx="18" fill="#171a21" stroke="#2b3140"/>
+    <text x="327" y="222" text-anchor="middle" fill="#ff6b6b">795 KB</text>
+
+    <rect x="395" y="198" width="134" height="36" rx="18" fill="#171a21" stroke="#2b3140"/>
+    <text x="462" y="222" text-anchor="middle" fill="#e8eaed">Ad blocking</text>
+
+    <rect x="541" y="198" width="144" height="36" rx="18" fill="#171a21" stroke="#2b3140"/>
+    <text x="613" y="222" text-anchor="middle" fill="#e8eaed">YouTube mode</text>
+
+    <rect x="697" y="198" width="110" height="36" rx="18" fill="#171a21" stroke="#2b3140"/>
+    <text x="752" y="222" text-anchor="middle" fill="#e8eaed">18+ filter</text>
+
+    <rect x="819" y="198" width="120" height="36" rx="18" fill="#171a21" stroke="#2b3140"/>
+    <text x="879" y="222" text-anchor="middle" fill="#e8eaed">MIT license</text>
+  </g>
+</svg>

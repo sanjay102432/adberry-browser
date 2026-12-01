@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repository so the Gradle wrapper and CI
+# scripts work on Linux runners, while keeping Windows batch files CRLF.
+* text=auto eol=lf
+
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+
+# Binary assets — never convert line endings.
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.webp          binary
+*.bloom         binary
+*.jar           binary
+*.apk           binary
