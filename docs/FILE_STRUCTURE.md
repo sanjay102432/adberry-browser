@@ -24,6 +24,7 @@ adberry-browser/
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 ├── SECURITY.md
+├── THIRD_PARTY_NOTICES.md
 ├── LICENSE
 └── README.md
 ```
@@ -37,6 +38,8 @@ adberry-browser/
 | `gradlew`, `gradlew.bat` | yes | Reproducible Gradle 8.14.3 |
 | `gradle/wrapper/*` | yes | Wrapper JAR and distribution URL |
 | `local.properties` | **no** | Machine-specific `sdk.dir`; created by Android Studio or by hand |
+| `LICENSE` | yes | MIT license for the application code |
+| `THIRD_PARTY_NOTICES.md` | yes | Upstream licenses for embedded filter data |
 
 ---
 

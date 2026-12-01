@@ -781,6 +781,6 @@ Opera or any other vendor named in the comparison.
 
 **MIT** for the application code — see **[LICENSE](LICENSE)**.
 
-Filter data embedded in the APK keeps its upstream license (see the note at the
-bottom of the LICENSE file). If you redistribute the APK, keep both the MIT
-notice and the upstream filter attributions.
+Filter data embedded in the APK keeps its upstream license. If you
+redistribute the APK, keep both the MIT notice and the upstream filter
+attributions listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
