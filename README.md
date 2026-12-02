@@ -4,10 +4,10 @@
 
 # AdBerry Browser
 
-**A 795 KB Android browser with network-level ad blocking, a YouTube mode, an 18+ filter and secure-DNS guidance.**
+**A 896 KB Android browser with a live news home screen, network-level ad blocking, a YouTube mode, an 18+ filter and secure-DNS guidance.**
 
-[![Release](https://img.shields.io/github/v/release/sanjay102432/adberry-browser?style=flat-square&color=ff4d4d&label=release)](https://github.com/sanjay102432/adberry-browser/releases)
-[![APK](https://img.shields.io/badge/APK-795%20KB-ff4d4d?style=flat-square)](https://github.com/sanjay102432/adberry-browser/releases)
+[![Release](https://img.shields.io/github/v/release/sanjay102432/adberry-browser?style=flat-square&color=7C3AED&label=release)](https://github.com/sanjay102432/adberry-browser/releases)
+[![APK](https://img.shields.io/badge/APK-896%20KB-7C3AED?style=flat-square)](https://github.com/sanjay102432/adberry-browser/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](#-install)
 [![License](https://img.shields.io/github/license/sanjay102432/adberry-browser?style=flat-square)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/sanjay102432/adberry-browser/android-build.yml?style=flat-square&label=build)](https://github.com/sanjay102432/adberry-browser/actions)
@@ -24,6 +24,10 @@
 > AdBerry is a **sideloaded**, single-WebView browser built for speed and a small
 > footprint. It is not on Google Play, it does not ship a custom browser engine,
 > and it is not affiliated with Google, YouTube or any browser vendor.
+
+> [!TIP]
+> **2.6.0** brings a news-first home screen with live headlines, category
+> filters, a purple berry brand refresh, and matching light/dark themes.
 
 ---
 
@@ -62,8 +66,8 @@
 
 | | |
 |---|---|
-| **Release APK** | `AdBerry-2.5.0.apk` — **814,168 bytes (795 KB)** |
-| **Version** | `2.5.0` (`versionCode 16`) |
+| **Release APK** | `AdBerry-2.6.0.apk` — **916,862 bytes (896 KB)** |
+| **Version** | `2.6.0` (`versionCode 18`) |
 | **Package** | `com.samosa.minitube` (kept from older builds so updates install over them) |
 | **Min / target SDK** | 26 (Android 8.0) / 36 |
 | **Engine** | Android System WebView (Chromium) |
@@ -78,8 +82,8 @@
 
 > [!TIP]
 > The bloated part of a browser is the engine. AdBerry reuses the WebView that
-> Android already ships, then spends its 795 KB on **policy** — Bloom filters,
-> request interception, two small JavaScript files and a UI.
+> Android already ships, then spends its 896 KB on **policy** — Bloom filters,
+> request interception, a news reader, two small JavaScript files and a UI.
 
 ---
 
@@ -111,9 +115,13 @@ This distinction explains almost every design choice in the repo:
 ## 🖥️ The interface
 
 <div align="center">
-<img src="docs/images/ui-home.svg" width="330" alt="AdBerry home screen layout schematic">
-<br>
-<sub>Layout schematic of the 2.5.0 home screen (not a device screenshot).</sub>
+  <img src="docs/images/home-light.png" width="250" alt="AdBerry 2.6.0 home screen in the light theme">
+  <img src="docs/images/home-dark.png" width="250" alt="AdBerry 2.6.0 home screen in the dark theme">
+  <br>
+  <img src="docs/images/news-ai.png" width="250" alt="AdBerry AI news category with live stories">
+  <img src="docs/images/menu.png" width="250" alt="AdBerry native menu">
+  <br>
+  <sub>AdBerry 2.6.0 on Android — light theme, dark theme, the AI news filter, and the native menu.</sub>
 </div>
 
 The app is deliberately one screen:
@@ -123,18 +131,27 @@ The app is deliberately one screen:
 | **Top bar** | Back, forward, smart address bar (URL or Google search), reload |
 | **Progress line** | 2 dp Chromium load progress |
 | **WebView** | The page, rendered with its **own** colours on a white base |
-| **Bottom bar** | **Home / YouTube / Menu** — icons only, active tab tinted red |
-| **Home page** | Local `home.html`: search, 7 built-in shortcuts, up to 20 custom shortcuts |
-| **Menu** | Desktop site, Block ads, Block 18+, Downloads, Clear data, Secure DNS, Google account, About, Reset counter |
+| **Bottom bar** | **Home / YouTube / Menu** — icons only, active tab tinted purple |
+| **Home page** | Local `home.html`: search, privacy indicators, shortcuts, live news categories and feed |
+| **Menu** | Add custom shortcut, Downloads, Switch to dark theme, Desktop site, Google account, Clear browsing data, About AdBerry |
 
 The bottom bar **hides on YouTube** (to give Shorts the full screen) and returns
-as soon as you navigate to any other host. The Theme menu that existed in older
-builds is gone in 2.5; the chrome stays on the dark palette and the browser
-renders sites in light mode.
+as soon as you navigate to any other host. The menu toggles the chrome between
+the AdBerry light and dark palettes; web pages still render in their own colours.
 
 ---
 
 ## ✨ Features
+
+### News home
+
+| Feature | How |
+|---|---|
+| **Live headlines** | The home page loads Top Stories, Technology, AI, Business, Health, Sports and World from BBC and Google News RSS through `api.rss2json.com`, without native networking code. |
+| **Offline fallback** | `news-fallback.json` ships 28 real articles (four per category) so the feed still renders without a connection. |
+| **Category filters** | Horizontally scrollable chips switch the feed instantly and cache each category for the session. |
+| **News cards** | Thumbnail, headline, publisher, relative publish time and a tap-through to the original article. Missing images get a generated category thumbnail. |
+| **States** | Shimmer skeletons while loading, plus an empty state with a retry action. |
 
 ### Blocking
 
@@ -452,11 +469,11 @@ classDiagram
 ## 🆚 How it compares
 
 Approximate figures for current Android releases; sizes vary by version, ABI and
-device. AdBerry's numbers are measured from `AdBerry-2.5.0.apk`.
+device. AdBerry's numbers are measured from `AdBerry-2.6.0.apk`.
 
 | | **AdBerry** | Chrome | Brave | Firefox | DuckDuckGo | Opera | Via |
 |---|---|---|---|---|---|---|---|
-| **Install size** | **795 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB |
+| **Install size** | **896 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB |
 | **Engine** | System WebView | Blink | Blink | Gecko | System WebView | Blink | System WebView |
 | **Built-in ad/tracker block** | Network + cosmetic | No | Shields | Via extensions | Tracker block | Yes | Basic |
 | **YouTube in-stream ads** | JS + URL rules (best effort) | No | Partial | Via uBlock | No | No | No |
@@ -472,7 +489,7 @@ device. AdBerry's numbers are measured from `AdBerry-2.5.0.apk`.
 
 ### Where AdBerry wins
 
-- **Size and auditability.** 795 KB, six Java classes, two JavaScript files and
+- **Size and auditability.** 896 KB, six Java classes, two JavaScript files and
   a Python filter compiler. You can read the whole request policy in one sitting.
 - **One app, four policies.** Ad blocking, cosmetic cleanup, an adult domain
   filter, and Restricted Mode/SafeSearch are wired together instead of requiring
@@ -506,27 +523,27 @@ in **[docs/COMPARISON.md](docs/COMPARISON.md)**.
 ### From the release page
 
 1. Open **[Releases](https://github.com/sanjay102432/adberry-browser/releases)**.
-2. Download `AdBerry-2.5.0.apk`.
+2. Download the latest `AdBerry-*.apk` release asset.
 3. Allow "install unknown apps" for your file manager or browser.
 4. Install. Android 8.0 or newer is required.
 
 ### With adb
 
 ```powershell
-adb install -r AdBerry-2.5.0.apk
+adb install -r AdBerry-2.6.0.apk
 ```
 
 Verify the download:
 
 | | |
 |---|---|
-| **Size** | 814,168 bytes |
-| **SHA-256** | `f1e6c566e0c580ea2f947bc88cc97cb46e9c95be779b89038ce5ecc6c8c18e40` |
+| **Size** | 916,862 bytes |
+| **SHA-256** | `8462803d97feb0f706bbd84557093bb7e1b50be24c80d3bb1278ba0ebcc28777` |
 | **Signer** | `CN=MiniTube, O=Samosa, C=IN` (APK Signature Scheme v2) |
 
 > [!IMPORTANT]
 > Updates must be signed with the same key as the installed build. The package ID
-> is `com.samosa.minitube` on purpose, so 2.5.0 installs over older AdBerry builds
+> is `com.samosa.minitube` on purpose, so 2.6.0 installs over older AdBerry builds
 > and keeps shortcuts, downloads, logins and settings.
 
 ---
@@ -657,7 +674,7 @@ See **[SECURITY.md](SECURITY.md)** to report a problem.
 ## ❓ FAQ and limitations
 
 <details>
-<summary><b>Why is the APK only 795 KB?</b></summary>
+<summary><b>Why is the APK only 896 KB?</b></summary>
 
 No browser engine, no native libraries, no Compose, no AppCompat, no image
 loading library. R8 removes unused code and resources. The biggest assets are
@@ -718,7 +735,7 @@ device-admin privileges. Menu → Secure DNS opens the system screen and copies
 <details>
 <summary><b>Why is the package still <code>com.samosa.minitube</code>?</b></summary>
 
-It is the original ID. Changing it would make 2.5.0 a different app: it would
+It is the original ID. Changing it would make 2.6.0 a different app: it would
 not install over older builds and would not keep shortcuts, downloads or logins.
 The display name is AdBerry.
 </details>

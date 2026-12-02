@@ -1,7 +1,7 @@
 # UML
 
 All diagrams are [Mermaid](https://mermaid.js.org/) and render directly on
-GitHub. They describe version 2.5.0.
+GitHub. They describe version 2.6.0.
 
 ---
 

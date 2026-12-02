@@ -1,27 +1,28 @@
 (function () {
   function apply() {
-    var t = window.MiniTheme;
-    if (!t) return;
-    var mode = 0;
-    try { mode = t.mode(); } catch (e) { return; }
-    var body = document.body;
-    if (!body) return;
-    if (mode === 1) {
-      body.style.background = '#000';
-    } else if (mode >= 2 && mode <= 5) {
-      body.style.background =
-        'linear-gradient(135deg,' + t.start() + ',' + t.end() + ')';
-    } else if (mode === 6) {
-      var image = '';
-      try { image = t.image(); } catch (e) {}
-      body.style.background = image
-        ? 'linear-gradient(rgba(8,10,14,.62),rgba(8,10,14,.84)),url("'
-          + image + '") center/cover no-repeat'
-        : '';
-    } else {
-      body.style.background = '';
+    var light = false;
+    try {
+      if (window.MiniTheme && window.MiniTheme.mode() === 1) {
+        light = true;
+      }
+    } catch (e) {}
+    var root = document.documentElement;
+    if (!root) return;
+    var mode = light ? 'light' : 'dark';
+    root.setAttribute('data-theme', mode);
+    root.style.colorScheme = mode;
+    if (document.body) {
+      document.body.setAttribute('data-theme', mode);
     }
+    document.dispatchEvent(new CustomEvent('minithemechange', {
+      detail: { mode: mode }
+    }));
   }
+
   window.applyMiniTheme = apply;
   apply();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  }
+  window.addEventListener('load', apply);
 })();

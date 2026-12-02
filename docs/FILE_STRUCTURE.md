@@ -1,7 +1,7 @@
 # File Structure
 
 Every file that matters, what it is for, and whether it is committed or
-generated. Sizes are from version 2.5.0.
+generated. Sizes are from version 2.6.0.
 
 ---
 
@@ -90,7 +90,7 @@ app/
 
 | File | Purpose |
 |---|---|
-| `app/build.gradle.kts` | `applicationId com.samosa.minitube`, min 26 / target 36 / compile 36, version 2.5.0, R8, resource shrinking, optional signing from env/`local.properties`, one dependency |
+| `app/build.gradle.kts` | `applicationId com.samosa.minitube`, min 26 / target 36 / compile 36, version 2.6.0, R8, resource shrinking, optional signing from env/`local.properties`, one dependency |
 | `proguard-rules.pro` | `-dontwarn org.chromium.**` (WebView compile-time references) |
 | `AndroidManifest.xml` | `INTERNET`, `ACCESS_NETWORK_STATE`, storage (≤ API 28), single `MainActivity`, `http`/`https` intent filter, `allowBackup`, cleartext enabled |
 
@@ -118,10 +118,10 @@ saving bytes after R8.
 | `adult.bloom` | 238 KB | yes | 101,659 adult hosts, 0.01% FPR |
 | `adblock.js` | 8.8 KB | yes | 450 cosmetic selectors + guards |
 | `yt.js` | 6.3 KB | yes | YouTube document-start script |
-| `home.html` | 11.4 KB | yes | Offline start page, search, shortcuts, add-shortcut sheet |
+| `home.html` | 39.1 KB | yes | News-first start page: search, privacy indicators, shortcuts, category chips, feed, skeletons, empty state |
 | `downloads.html` | 5.3 KB | yes | In-app download list (status/open/remove) |
-| `theme.js` | 781 B | yes | Dormant theme helper for local pages |
-| `icons/*` | 36.8 KB | yes | Shortcut favicons + AdBerry logo in the home page |
+| `theme.js` | 753 B | yes | Applies the saved light/dark theme to local pages |
+| `icons/*` | 49.9 KB | yes | Shortcut favicons + purple AdBerry berry logo |
 
 The `.bloom` files are **generated** by the Python tools but are committed on
 purpose: the app has no runtime download step, and the release must be
@@ -139,7 +139,7 @@ self-contained.
 | `drawable/ic_back/forward/reload/home/menu/play.xml` | Toolbar and legacy icons |
 | `drawable/bg_url.xml` | Address-bar pill background |
 | `mipmap-*/ic_launcher*` | Launcher icon; adaptive icon on API 26+ |
-| `values/colors.xml` | Dark palette (`bg`, `surface`, `text`, `accent #FF4D4D`, …) |
+| `values/colors.xml` | Dark palette (`bg`, `surface`, `text`, `accent #5B21F5`, …) |
 | `values/strings.xml` | App name, URL hint, nav labels, content descriptions |
 | `values/themes.xml` | `Theme.MiniTube`, `ToolBtn`, `NavItem`, `NavIcon` (26 dp) |
 
@@ -154,9 +154,9 @@ self-contained.
 | `UML.md` | Class, sequence and state diagrams |
 | `COMPARISON.md` | AdBerry vs 8 Android browsers |
 | `BUILDING.md` | SDK, signing, CI, filter regeneration |
-| `images/icon.png` | 256 px icon for the README |
+| `images/icon.png` | 512 px purple berry icon for the README |
 | `images/banner.svg` | Repository banner |
-| `images/ui-home.svg` | Layout schematic of the home screen |
+| `images/home-light.png`, `home-dark.png`, `news-ai.png`, `menu.png` | Real device screenshots used by the README |
 
 ---
 
@@ -210,14 +210,14 @@ assets/blocklist.bloom      364 KB   207,598 ad/tracker hosts
 assets/allowlist.bloom      401 B    214 exceptions
 assets/adblock.js           8.8 KB   cosmetic filter
 assets/yt.js                6.3 KB   YouTube script
-assets/home.html           11.4 KB   start page
+assets/home.html           39.1 KB   news-first start page
 assets/downloads.html       5.3 KB   downloads page
-assets/theme.js             781 B    dormant theme helper
-assets/icons/*             36.8 KB   favicons
+assets/theme.js             753 B    theme helper
+assets/icons/*             49.9 KB   favicons + logo
 res/…                       vectors, layout, values
 AndroidManifest.xml
 META-INF/…                  signature (v2)
 ```
 
 No native libraries, no Kotlin runtime, no AppCompat resources, no dependency
-metadata. That is why the whole APK is 795 KB.
+metadata. That is why the whole APK is 896 KB.

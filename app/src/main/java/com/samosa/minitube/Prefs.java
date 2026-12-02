@@ -3,9 +3,13 @@ package com.samosa.minitube;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 final class Prefs {
 
     private static final String DOWNLOAD_IDS = "download_ids";
+    private static final String SHORTCUTS = "shortcuts";
 
     private final SharedPreferences sp;
 
@@ -37,13 +41,71 @@ final class Prefs {
         sp.edit().putBoolean("desktop", value).apply();
     }
 
-    /** 0 = dark, 1 = AMOLED, 2-4 = preset gradients, 5 = custom gradient, 6 = image. */
+    /** 0 = dark, 1 = light. */
     int theme() {
         return sp.getInt("theme", 0);
     }
 
     void setTheme(int value) {
         sp.edit().putInt("theme", value).apply();
+    }
+
+    boolean dark() {
+        return !sp.getBoolean("light_theme", false);
+    }
+
+    void setDark(boolean dark) {
+        sp.edit().putBoolean("light_theme", !dark).apply();
+    }
+
+    String shortcutsJson() {
+        String raw = sp.getString(SHORTCUTS, "[]");
+        return raw == null || raw.isEmpty() ? "[]" : raw;
+    }
+
+    /** Returns the updated list as JSON, or null when the 20 item limit is hit. */
+    String addShortcut(String name, String url) {
+        try {
+            JSONArray list = new JSONArray(shortcutsJson());
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject existing = list.optJSONObject(i);
+                if (existing != null && url.equals(existing.optString("url"))) {
+                    return list.toString();
+                }
+            }
+            if (list.length() >= 20) {
+                return null;
+            }
+            JSONObject item = new JSONObject();
+            item.put("name", name);
+            item.put("url", url);
+            list.put(item);
+            String json = list.toString();
+            sp.edit().putString(SHORTCUTS, json).apply();
+            return json;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    String removeShortcut(int index) {
+        try {
+            JSONArray list = new JSONArray(shortcutsJson());
+            if (index < 0 || index >= list.length()) {
+                return list.toString();
+            }
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < list.length(); i++) {
+                if (i != index) {
+                    next.put(list.get(i));
+                }
+            }
+            String json = next.toString();
+            sp.edit().putString(SHORTCUTS, json).apply();
+            return json;
+        } catch (Exception e) {
+            return "[]";
+        }
     }
 
     int themeStart() {

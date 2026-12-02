@@ -5,6 +5,7 @@
     <string name="nav_home">Home</string>
     <string name="nav_youtube">YouTube</string>
     <string name="nav_menu">Menu</string>
+    <string name="cd_loading">Loading page</string>
     <string name="cd_back">Back</string>
     <string name="cd_forward">Forward</string>
     <string name="cd_reload">Reload</string>

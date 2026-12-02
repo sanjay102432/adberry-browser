@@ -138,11 +138,11 @@ final class AdBlocker {
                 + "display:flex;align-items:center;justify-content:center;height:100vh;"
                 + "margin:0;text-align:center;padding:24px}"
                 + "h1{font-size:20px;margin:0 0 8px}p{color:#8b93a1;font-size:14px;"
-                + "margin:0 0 20px}a{display:inline-block;background:#ff4d4d;color:#fff;"
+                + "margin:0 0 20px}a{display:inline-block;background:#5B21F5;color:#fff;"
                 + "text-decoration:none;padding:10px 18px;border-radius:10px;font-size:14px}"
                 + "</style></head><body><div><h1>Adult content blocked</h1>"
                 + "<p>AdBerry's 18+ filter stopped this page.<br>"
-                + "Turn it off in Menu if this is a mistake.</p>"
+                + "This protection is always on.</p>"
                 + "<a href='javascript:history.back()'>Go back</a>"
                 + "</div></body></html>";
         return new WebResourceResponse("text/html", "utf-8",

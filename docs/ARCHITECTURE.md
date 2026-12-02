@@ -80,7 +80,7 @@ sequenceDiagram
     AB->>AB: load 3 Bloom filters (fail-open)
     A->>AB: setEnabled(prefs.adblock())
     A->>AB: setAdultEnabled(prefs.blockAdult())
-    A->>P: setTheme(0)  // Theme menu removed in 2.5
+    A->>P: setTheme(...)  // light/dark chrome toggle, default light
     A->>A: bind()  // find views
     A->>WV: setupWebView()
     A->>A: applyRestrictedMode(true) if 18+ on
@@ -470,7 +470,7 @@ rewrites and a deep tree walk. 2.5 removed them.
   version files (the app is pure Java, but WebKit may pull some).
 - **No native libs**, so there is no ABI split and no `lib/` directory.
 
-The output is a single universal APK of about 795 KB.
+The output is a single universal APK of about 896 KB.
 
 ---
 

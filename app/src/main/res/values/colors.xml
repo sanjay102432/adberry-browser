@@ -6,6 +6,15 @@
     <color name="text">#E8EAED</color>
     <color name="text_dim">#9AA1AC</color>
     <color name="hint">#6B7280</color>
-    <color name="accent">#FF4D4D</color>
+    <color name="accent">#5B21F5</color>
+    <color name="accent_pressed">#4316C4</color>
+    <color name="accent_soft">#EFEBFF</color>
     <color name="ic_launcher_background">#FFFFFF</color>
+
+    <color name="light_bg">#FFFFFF</color>
+    <color name="light_surface">#F3F4F6</color>
+    <color name="light_surface2">#EBEDF1</color>
+    <color name="light_text">#111827</color>
+    <color name="light_text_dim">#5B6472</color>
+    <color name="light_hint">#8A94A6</color>
 </resources>

@@ -156,15 +156,15 @@ $buildTools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
 (Get-FileHash app\build\outputs\apk\release\app-release.apk -Algorithm SHA256).Hash
 ```
 
-You should see `package: name='com.samosa.minitube' versionCode='16'
-versionName='2.5.0'` and a valid v2 signature.
+You should see `package: name='com.samosa.minitube' versionCode='18'
+versionName='2.6.0'` and a valid v2 signature.
 
 ---
 
 ## 5. Size budget
 
-AdBerry must stay **under 1 MB**. The 2.5.0 release is **814,168 bytes
-(795 KB)**. Before tagging a release, check:
+AdBerry must stay **under 1 MB**. The 2.6.0 release is **916,862 bytes
+(896 KB)**. Before tagging a release, check:
 
 ```powershell
 (Get-Item app\build\outputs\apk\release\app-release.apk).Length
@@ -291,7 +291,7 @@ Get-ChildItem app\src\main\assets -File | Select-Object Name, Length
 Get-Content tools\filters\out\stats.txt
 ```
 
-Expected order of magnitude for 2.5.0:
+Expected order of magnitude for 2.6.0:
 
 ```text
 blocklist.bloom    ~364 KB   207,598 hosts

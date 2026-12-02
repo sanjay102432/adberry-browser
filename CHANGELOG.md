@@ -10,6 +10,40 @@ settings.
 
 ---
 
+## [2.6.0] — 2026-12-03
+
+News-first home screen and purple brand refresh. APK: **916,862 bytes
+(896 KB)**, `versionCode 18`, same `CN=MiniTube` signing key.
+
+### Added
+
+- News-first home page: Top Stories, Technology, AI, Business, Health, Sports
+  and World categories with horizontally scrollable filter chips.
+- Live BBC / Google News headlines through a CORS-safe JSONP reader, with
+  per-category caching and a 28-article offline fallback.
+- News cards with thumbnail, headline, publisher, relative time and a link to
+  the original article, plus shimmer skeletons and an empty state.
+- Purple berry launcher icon and matching in-app header logo.
+- Light theme with a purple dark variant, switchable from the menu.
+
+### Changed
+
+- All brand accents moved from red to purple (`#5B21F5` / `#7C3AED`), including
+  the bottom bar, progress indicators, menu dialogs, About, Downloads and block
+  pages.
+- Shortcuts are presented as a two-column grid with an Add Shortcut tile and an
+  Edit mode for removal.
+- Home link targets use new AI / news shortcuts and source-specific "See More"
+  links.
+
+### Removed
+
+- The old "Trending Now" home section.
+- The Trending item in the bottom navigation; the bar is now Home / YouTube /
+  Menu.
+
+---
+
 ## [2.5.0] — 2026-12-01
 
 First public release. APK: **814,168 bytes (795 KB)**, `versionCode 16`,

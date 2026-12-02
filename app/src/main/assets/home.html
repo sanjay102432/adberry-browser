@@ -1,152 +1,489 @@
-<!doctype html>
-<html lang="en">
+﻿<!doctype html>
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AdBerry</title>
+<script>
+try {
+  if (window.MiniTheme && window.MiniTheme.mode() === 1) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+} catch (e) {}
+</script>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    --primary: #5B21F5;
+    --secondary: #7C3AED;
+    --bg: #F8F9FF;
+    --card: #FFFFFF;
+    --text: #171638;
+    --dim: #64708B;
+    --border: #E4E3FA;
+    --success: #16C784;
+    --soft: #EFEBFF;
+    --soft-2: #F4F1FF;
+    --shadow: 0 10px 26px rgba(91, 33, 245, .08);
+    --shadow-sm: 0 4px 14px rgba(91, 33, 245, .06);
+    --skel-a: #EEECFA;
+    --skel-b: #F8F7FF;
+    --chev: #B9B4DA;
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --bg: #0B0A19;
+    --card: #14122A;
+    --text: #F2F1FF;
+    --dim: #A6A2C6;
+    --border: #272250;
+    --soft: #211A4A;
+    --soft-2: #1A1638;
+    --shadow: 0 12px 28px rgba(0, 0, 0, .34);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, .24);
+    --skel-a: #1B1738;
+    --skel-b: #252047;
+    --chev: #5B5680;
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
   body {
-    margin: 0; min-height: 100vh;
-    background: radial-gradient(1100px 550px at 50% -12%, #2a1216 0%, #0e1014 58%);
-    color: #e8eaed;
+    margin: 0;
+    padding: 18px 16px 30px;
+    background:
+      radial-gradient(560px 280px at 94% -8%, rgba(124, 58, 237, .22), transparent 64%),
+      radial-gradient(460px 240px at 4% -6%, rgba(91, 33, 245, .13), transparent 62%),
+      var(--bg);
+    color: var(--text);
     font-family: -apple-system, Roboto, "Segoe UI", sans-serif;
-    display: flex; align-items: center; justify-content: center;
-    padding: 28px 20px;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { width: 100%; max-width: 520px; text-align: center; }
-  .logo {
-    width: 64px; height: 64px; border-radius: 18px;
-    background: #000; border: 1px solid #2b3140; overflow: hidden;
-    display: inline-flex; align-items: center; justify-content: center;
-    box-shadow: 0 12px 32px rgba(255, 77, 77, .28);
-    margin-bottom: 18px;
-  }
-  .logo img { width: 100%; height: 100%; display: block; }
-  h1 { font-size: 27px; margin: 0 0 4px; letter-spacing: -.5px; }
-  p.tag { color: #9aa1ac; font-size: 13px; margin: 0 0 26px; }
-  form {
-    display: flex; gap: 8px; background: #1e222b;
-    border: 1px solid #2b3140; border-radius: 16px; padding: 6px;
-  }
-  input {
-    flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
-    color: #e8eaed; font-size: 16px; padding: 12px 14px;
-  }
-  input::placeholder { color: #6b7280; }
-  button {
-    background: #ff4d4d; color: #fff; border: 0; border-radius: 12px;
-    padding: 0 18px; font-size: 14px; font-weight: 600;
-  }
-  button:active { background: #e03b3b; }
-  .grid {
-    display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 10px; margin-top: 22px;
-  }
-  .grid > a, .grid > .tile {
-    position: relative;
-    display: flex; align-items: center; gap: 10px;
-    background: #151922; border: 1px solid #232a36; border-radius: 14px;
-    padding: 14px; color: #c7ccd4; text-decoration: none;
-    font-size: 13px; font-weight: 500; text-align: left;
-    min-width: 0;
-  }
-  .grid > a:active, .grid > .tile:active { background: #1c212c; }
-  .grid > a.wide { grid-column: span 2; }
-  .grid .ico {
-    width: 22px; height: 22px; flex: 0 0 22px;
-    object-fit: contain; display: block;
-  }
-  .grid .ico.letter {
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%; background: #2b3140; color: #e8eaed;
-    font-size: 12px; font-weight: 700;
-  }
-  .grid .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grid > .tile { padding: 0; }
-  .grid > .tile > a {
-    display: flex; align-items: center; gap: 10px;
-    flex: 1; min-width: 0; padding: 14px 28px 14px 14px;
-    color: inherit; text-decoration: none;
-    font-size: 13px; font-weight: 500;
-  }
-  .grid .rm {
-    position: absolute; top: 5px; right: 5px;
-    width: 20px; height: 20px; padding: 0; border-radius: 50%;
-    background: #2b3140; color: #9aa1ac; font-size: 14px; line-height: 1;
-    display: flex; align-items: center; justify-content: center; z-index: 2;
-  }
-  .grid .rm:active { background: #3a4150; }
-  .add {
-    margin-top: 10px; width: 100%;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    background: transparent; border: 1px dashed #3a4150; border-radius: 14px;
-    color: #9aa1ac; padding: 13px; font-size: 13px; font-weight: 600;
-  }
-  .add:active { background: #151922; color: #e8eaed; }
-  .foot { margin-top: 28px; color: #5c6472; font-size: 11px; line-height: 1.5; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; }
+  .wrap { width: 100%; max-width: 640px; margin: 0 auto; }
+  .ico { display: block; }
 
+  /* ------------------------------------------------------------- header */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 54px; height: 54px; flex: 0 0 54px;
+    border-radius: 17px; overflow: hidden; background: #fff;
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  .logo img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .brandText { min-width: 0; }
+  h1 {
+    margin: 0; font-size: 26px; line-height: 1.02; letter-spacing: -.8px; font-weight: 800;
+    background: linear-gradient(100deg, var(--primary), var(--secondary));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tag { margin: 3px 0 0; color: var(--dim); font-size: 11.5px; line-height: 1.3; }
+  .tag .sparkle { color: var(--secondary); }
+  .gear {
+    width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--primary); box-shadow: var(--shadow-sm);
+    transition: transform .12s ease;
+  }
+  .gear:active { transform: scale(.93); }
+
+  /* ------------------------------------------------------------- globe */
+  .globe { position: relative; height: 76px; margin: 5px 0 1px; }
+  .planet {
+    position: absolute; left: 50%; top: 9px; width: 56px; height: 56px;
+    margin-left: -28px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #C4ADFF 0%, #7C3AED 44%, #4C1D95 100%);
+    box-shadow: 0 14px 30px rgba(91, 33, 245, .30);
+  }
+  .planet::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .5), transparent 42%);
+  }
+  .ring {
+    position: absolute; left: 50%; top: 25px; width: 110px; height: 28px;
+    margin-left: -55px; border: 3px solid rgba(124, 58, 237, .72);
+    border-radius: 50%; transform: rotate(-14deg);
+  }
+  .spark { position: absolute; color: var(--secondary); opacity: .85; font-size: 12px; }
+  .spark.a { left: calc(50% - 82px); top: 20px; }
+  .spark.b { left: calc(50% + 64px); top: 42px; font-size: 9px; }
+  .spark.c { left: calc(50% + 78px); top: 14px; font-size: 7px; }
+
+  /* ------------------------------------------------------------- search */
+  form.search {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 7px 7px 7px 14px;
+    box-shadow: var(--shadow);
+  }
+  .sIcon { width: 20px; height: 20px; flex: 0 0 20px; color: var(--dim); }
+  form.search input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    color: var(--text); font-size: 15.5px; padding: 10px 4px;
+  }
+  form.search input::placeholder { color: var(--dim); }
+  form.search button {
+    display: flex; align-items: center; gap: 4px; border: 0;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff; border-radius: 13px; padding: 11px 17px;
+    font-size: 14px; font-weight: 800; letter-spacing: .1px;
+    box-shadow: 0 8px 18px rgba(91, 33, 245, .28);
+    transition: transform .12s ease, filter .12s ease;
+  }
+  form.search button:active { transform: scale(.96); filter: brightness(1.06); }
+  form.search button .arrow { font-size: 16px; line-height: 1; }
+
+  /* ------------------------------------------------------------- privacy */
+  .privacy {
+    display: flex; align-items: center; margin-top: 11px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: var(--shadow-sm); padding: 10px 3px;
+  }
+  .pItem {
+    flex: 1; min-width: 0; display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+    color: var(--text); font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .pItem svg { width: 16px; height: 16px; flex: 0 0 16px; }
+  .pShield { color: var(--primary); }
+  .pLock { color: var(--success); }
+  .pBolt { color: #F5A623; }
+  .pDiv { width: 1px; height: 17px; background: var(--border); flex: 0 0 1px; }
+
+  /* ------------------------------------------------------------- sections */
+  .section { margin-top: 23px; }
+  .sectionHead {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 11px;
+  }
+  .sectionHead h2 {
+    display: flex; align-items: center; gap: 8px;
+    margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.35px;
+  }
+  .headIcon { width: 21px; height: 21px; color: var(--primary); flex: 0 0 21px; }
+  .linkBtn {
+    display: inline-flex; align-items: center; gap: 4px;
+    border: 0; background: none; padding: 4px 2px;
+    color: var(--primary); font-size: 12px; font-weight: 800;
+    text-decoration: none;
+  }
+  .linkBtn:active { opacity: .66; }
+
+  /* ------------------------------------------------------------- shortcuts */
+  .shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .sc {
+    position: relative; display: flex; align-items: center; gap: 9px;
+    min-width: 0; padding: 11px 10px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 15px; color: var(--text); text-decoration: none;
+    font-size: 12.5px; font-weight: 700; box-shadow: var(--shadow-sm);
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  .sc:active { transform: scale(.974); border-color: var(--primary); }
+  .scIcon {
+    width: 27px; height: 27px; flex: 0 0 27px;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .scIcon img { width: 25px; height: 25px; object-fit: contain; display: block; }
+  html[data-theme="light"] .scIcon img.inv-light { filter: invert(1); }
+  .scIcon.letter {
+    width: 25px; height: 25px; border-radius: 50%;
+    background: var(--soft); color: var(--primary);
+    font-size: 11px; font-weight: 800;
+  }
+  .scLabel {
+    flex: 1; min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .scChev { color: var(--chev); font-size: 16px; font-weight: 700; flex: 0 0 auto; }
+  .sc .rm {
+    display: none; position: absolute; top: -6px; right: -5px;
+    width: 21px; height: 21px; padding: 0; border-radius: 50%;
+    align-items: center; justify-content: center;
+    background: var(--primary); color: #fff; border: 2px solid var(--card);
+    font-size: 13px; line-height: 1; z-index: 3;
+  }
+  body.editing .scChev { display: none; }
+  body.editing .sc .rm { display: flex; }
+  body.editing .sc { border-style: dashed; border-color: rgba(91, 33, 245, .42); }
+
+  .addSc {
+    justify-content: center; gap: 6px;
+    color: var(--primary); background: var(--soft);
+    border: 1px dashed rgba(91, 33, 245, .45);
+    box-shadow: none;
+  }
+  .addSc:active { background: var(--soft-2); border-color: var(--primary); }
+  .addSc .plus {
+    width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(91, 33, 245, .12); font-size: 15px; line-height: 1;
+  }
+
+  /* ------------------------------------------------------------- news */
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto;
+    margin: 0 -16px 10px; padding: 2px 16px 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; padding: 9px 15px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--dim); font-size: 12px; font-weight: 700;
+    transition: transform .12s ease, background .12s ease, color .12s ease;
+  }
+  .chip.active {
+    background: var(--primary); border-color: var(--primary); color: #fff;
+    box-shadow: 0 7px 16px rgba(91, 33, 245, .26);
+  }
+  .chip:active { transform: scale(.96); }
+
+  .newsList { display: flex; flex-direction: column; gap: 9px; }
+  .newsCard {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; border-radius: 18px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); text-decoration: none; box-shadow: var(--shadow);
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  .newsCard:active { transform: scale(.985); border-color: var(--primary); }
+  .thumb {
+    width: 88px; height: 74px; flex: 0 0 88px;
+    border-radius: 13px; overflow: hidden; position: relative;
+    background: linear-gradient(135deg, #E9E3FF, #F8F5FF);
+    display: grid; place-items: center;
+  }
+  .thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .thumb.ph::after {
+    content: attr(data-glyph);
+    font-size: 25px; line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .16));
+  }
+  .thumb.ph { background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+  .thumb.ph[data-cat="business"] { background: linear-gradient(135deg, #4C1D95, #7C3AED); }
+  .thumb.ph[data-cat="health"] { background: linear-gradient(135deg, #16C784, #0E9F6E); }
+  .thumb.ph[data-cat="sports"] { background: linear-gradient(135deg, #F59E0B, #EF4444); }
+  .thumb.ph[data-cat="world"] { background: linear-gradient(135deg, #2563EB, #7C3AED); }
+  .thumb.ph[data-cat="tech"] { background: linear-gradient(135deg, #0EA5E9, #5B21F5); }
+
+  .newsBody { flex: 1; min-width: 0; }
+  .newsBody h3 {
+    margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.32;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .newsMeta {
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 6px; color: var(--dim); font-size: 11px; min-width: 0;
+  }
+  .newsMeta .src {
+    font-weight: 700; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; max-width: 62%;
+  }
+  .newsMeta .dot { opacity: .6; }
+  .nChev { color: var(--primary); font-size: 20px; font-weight: 700; flex: 0 0 auto; }
+
+  /* skeletons */
+  .newsCard.skel { pointer-events: none; box-shadow: none; }
+  .skel .thumb, .skel .line {
+    background: linear-gradient(90deg, var(--skel-a) 25%, var(--skel-b) 37%, var(--skel-a) 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.35s ease infinite;
+  }
+  .skel .line { height: 12px; border-radius: 6px; }
+  .skel .line.short { width: 56%; margin-top: 10px; }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+  /* empty state */
+  .empty {
+    text-align: center; padding: 28px 18px 26px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; box-shadow: var(--shadow);
+  }
+  .empty[hidden] { display: none; }
+  .empty .bubble {
+    width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--soft); color: var(--primary);
+  }
+  .empty h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+  .empty p { margin: 0 0 14px; color: var(--dim); font-size: 12px; line-height: 1.5; }
+  .empty button {
+    border: 0; border-radius: 12px; padding: 10px 18px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff; font-size: 13px; font-weight: 800;
+    box-shadow: 0 8px 18px rgba(91, 33, 245, .24);
+  }
+
+  .foot {
+    margin-top: 20px; text-align: center;
+    color: var(--dim); font-size: 10.5px; line-height: 1.6;
+  }
+  .foot a { color: var(--primary); font-weight: 700; text-decoration: none; }
+
+  /* ------------------------------------------------------------- modal */
   .modal {
-    position: fixed; inset: 0; z-index: 10;
-    background: rgba(0, 0, 0, .62);
-    display: flex; align-items: center; justify-content: center; padding: 20px;
+    position: fixed; inset: 0; z-index: 20; padding: 20px;
+    background: rgba(12, 8, 32, .58);
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(3px);
   }
   .modal[hidden] { display: none; }
   .sheet {
-    width: 100%; max-width: 360px; text-align: left;
-    background: #171a21; border: 1px solid #2b3140; border-radius: 18px;
-    padding: 20px;
+    width: 100%; max-width: 370px; text-align: left;
+    padding: 20px; border-radius: 22px;
+    background: var(--card); border: 1px solid var(--border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
   }
-  .sheet h2 { font-size: 18px; margin: 0 0 14px; letter-spacing: -.2px; }
-  .sheet label { display: block; font-size: 12px; color: #9aa1ac; margin-bottom: 12px; }
+  .sheet h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.3px; }
+  .sheet .subtext { margin: 0 0 15px; color: var(--dim); font-size: 12px; }
+  .sheet label { display: block; margin-bottom: 12px; color: var(--dim); font-size: 11.5px; font-weight: 700; }
   .sheet input {
-    width: 100%; margin-top: 6px; padding: 11px 12px;
-    background: #0e1014; border: 1px solid #2b3140; border-radius: 10px;
-    color: #e8eaed; font-size: 15px;
+    width: 100%; margin-top: 6px; padding: 12px; outline: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); font-size: 15px;
   }
-  .sheet input:focus { border-color: #ff4d4d; }
-  .sheet .err { color: #ff6b6b; font-size: 12px; min-height: 16px; margin: 0 0 10px; }
+  .sheet input:focus { border-color: var(--primary); }
+  .sheet .err { min-height: 16px; margin: 0 0 10px; color: #EF4444; font-size: 12px; }
   .sheet .row { display: flex; gap: 8px; }
-  .sheet .row button { flex: 1; padding: 11px; border-radius: 11px; font-size: 14px; }
-  .ghost { background: #262b36; color: #c7ccd4; }
-  .ghost:active { background: #303645; }
-  .primary { background: #ff4d4d; color: #fff; }
-  .primary:active { background: #e03b3b; }
+  .sheet .row button { flex: 1; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; }
+  .ghost { background: var(--soft); color: var(--text); border: 1px solid var(--border); }
+  .ghost:active { background: var(--soft-2); }
+  .primary {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: #fff; border: 0;
+  }
+  .primary:active { filter: brightness(1.07); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="logo"><img src="icons/adberry.png" alt="AdBerry"></div>
-  <h1>AdBerry</h1>
-  <p class="tag">fast &middot; private &middot; ad-light</p>
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><img src="icons/adberry.png" alt="AdBerry"></div>
+      <div class="brandText">
+        <h1>AdBerry</h1>
+        <p class="tag">Browse Smarter, Live Better <span class="sparkle">&#10024;</span></p>
+      </div>
+    </div>
+    <button class="gear" id="gearBtn" type="button" aria-label="Open settings">
+      <svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+        <path d="M19.14 12.94a7.1 7.1 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.24-1.12.55-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.1 7.1 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.5.39 1.04.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.24 1.12-.55 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+      </svg>
+    </button>
+  </header>
 
-  <form action="https://www.google.com/search" method="get">
-    <input name="q" placeholder="Search or type a URL" autocomplete="off"
-           autocapitalize="off" spellcheck="false" enterkeyhint="go">
-    <input type="hidden" name="safe" value="active" id="safeField">
-    <button type="submit">Go</button>
-  </form>
-
-  <div class="grid" id="grid">
-    <a href="https://www.tradingview.com/"><img class="ico" src="icons/tradingview.png" alt=""><span class="label">TradingView</span></a>
-    <a href="https://www.forexfactory.com/"><img class="ico" src="icons/forexfactory.png" alt=""><span class="label">Forex Factory</span></a>
-    <a href="https://www.reddit.com/"><img class="ico" src="icons/reddit.png" alt=""><span class="label">Reddit</span></a>
-    <a href="https://news.google.com/"><img class="ico" src="icons/news.png" alt=""><span class="label">News</span></a>
-    <a href="https://gemini.google.com/"><img class="ico" src="icons/gemini.png" alt=""><span class="label">Gemini</span></a>
-    <a href="https://chatgpt.com/"><img class="ico" src="icons/chatgpt.svg" alt=""><span class="label">ChatGPT</span></a>
-    <a class="wide" href="https://chat.deepseek.com/"><img class="ico" src="icons/deepseek.svg" alt=""><span class="label">DeepSeek</span></a>
+  <div class="globe" aria-hidden="true">
+    <div class="ring"></div>
+    <div class="planet"></div>
+    <span class="spark a">&#10022;</span>
+    <span class="spark b">&#10022;</span>
+    <span class="spark c">&#10022;</span>
   </div>
 
-  <button class="add" id="addBtn" type="button">+ Add shortcut</button>
+  <form class="search" id="searchForm" action="https://www.google.com/search" method="get">
+    <svg class="ico sIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.24 4.24 1.42-1.42-4.24-4.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/>
+    </svg>
+    <input id="q" name="q" placeholder="Search or type a URL" autocomplete="off"
+           autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Search or type a URL">
+    <input type="hidden" name="safe" value="active">
+    <button type="submit">Go <span class="arrow">&#8250;</span></button>
+  </form>
 
-  <div class="foot">Ads and trackers are blocked on the web.<br>
-    YouTube in-stream ads are skipped on a best-effort basis.</div>
+  <div class="privacy" aria-label="Protection is always on">
+    <div class="pItem">
+      <svg class="ico pShield" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm-1.2 13.6l5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3z"/>
+      </svg>
+      <span>Ads Blocked</span>
+    </div>
+    <span class="pDiv"></span>
+    <div class="pItem">
+      <svg class="ico pLock" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3zm0 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+      </svg>
+      <span>Safe Search</span>
+    </div>
+    <span class="pDiv"></span>
+    <div class="pItem">
+      <svg class="ico pBolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+      </svg>
+      <span>No Tracking</span>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="sectionHead">
+      <h2>
+        <svg class="ico headIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>
+        </svg>
+        Your Shortcuts
+      </h2>
+      <button class="linkBtn" id="editBtn" type="button">&#9998; Edit</button>
+    </div>
+    <div class="shortcuts" id="grid">
+      <a class="sc" href="https://www.tradingview.com/"><span class="scIcon"><img src="icons/tradingview.png" alt=""></span><span class="scLabel">TradingView</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://www.forexfactory.com/"><span class="scIcon"><img src="icons/forexfactory.png" alt=""></span><span class="scLabel">Forex Factory</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://www.reddit.com/"><span class="scIcon"><img src="icons/reddit.png" alt=""></span><span class="scLabel">Reddit</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://news.google.com/"><span class="scIcon"><img src="icons/news.png" alt=""></span><span class="scLabel">Google News</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://gemini.google.com/"><span class="scIcon"><img src="icons/gemini.png" alt=""></span><span class="scLabel">Gemini</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://chatgpt.com/"><span class="scIcon"><img class="inv-light" src="icons/chatgpt.svg" alt=""></span><span class="scLabel">ChatGPT</span><span class="scChev">&#8250;</span></a>
+      <a class="sc" href="https://chat.deepseek.com/"><span class="scIcon"><img src="icons/deepseek.svg" alt=""></span><span class="scLabel">DeepSeek</span><span class="scChev">&#8250;</span></a>
+      <button class="sc addSc" id="addBtn" type="button"><span class="plus">+</span> Add Shortcut</button>
+    </div>
+  </section>
+
+  <section class="section newsSection">
+    <div class="sectionHead">
+      <h2>
+        <svg class="ico headIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M4 4h13a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V4zm2 2v12h11V6H6zm2 2h7v2H8V8zm0 4h7v2H8v-2zm0 4h5v2H8v-2z"/>
+        </svg>
+        News
+      </h2>
+      <a class="linkBtn" id="seeMore" href="https://www.bbc.co.uk/news">See More &#8594;</a>
+    </div>
+
+    <div class="chips" id="chips" role="tablist" aria-label="News categories">
+      <button class="chip active" type="button" data-cat="top" role="tab" aria-selected="true">Top Stories</button>
+      <button class="chip" type="button" data-cat="tech" role="tab" aria-selected="false">Technology</button>
+      <button class="chip" type="button" data-cat="ai" role="tab" aria-selected="false">AI</button>
+      <button class="chip" type="button" data-cat="business" role="tab" aria-selected="false">Business</button>
+      <button class="chip" type="button" data-cat="health" role="tab" aria-selected="false">Health</button>
+      <button class="chip" type="button" data-cat="sports" role="tab" aria-selected="false">Sports</button>
+      <button class="chip" type="button" data-cat="world" role="tab" aria-selected="false">World</button>
+    </div>
+
+    <div class="newsList" id="newsList" aria-live="polite"></div>
+
+    <div class="empty" id="empty" hidden>
+      <div class="bubble">
+        <svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+          <path d="M4 4h13a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V4zm2 2v12h11V6H6zm2 2h7v2H8V8zm0 4h7v2H8v-2zm0 4h5v2H8v-2z"/>
+        </svg>
+      </div>
+      <h3>No stories right now</h3>
+      <p>Try another category or check again in a moment.</p>
+      <button id="retryBtn" type="button">Try again</button>
+    </div>
+
+    <div class="foot">
+      News from <a href="https://www.bbc.co.uk/news">BBC News</a> and
+      <a href="https://news.google.com/">Google News</a>
+    </div>
+  </section>
 </div>
 
 <div class="modal" id="modal" hidden>
   <div class="sheet">
     <h2>Add shortcut</h2>
+    <p class="subtext">Pin any website to your home screen.</p>
     <label>Name
       <input id="sName" maxlength="30" placeholder="My site" autocomplete="off">
     </label>
@@ -163,23 +500,21 @@
 </div>
 
 <script>
+/* ---------------------------------------------------------------- shortcuts */
 (function () {
   var KEY = 'minitube.shortcuts';
+  var MAX = 20;
+  var bridge = window.MiniShortcuts || null;
   var grid = document.getElementById('grid');
+  var addBtn = document.getElementById('addBtn');
+  var editBtn = document.getElementById('editBtn');
   var modal = document.getElementById('modal');
   var nameInput = document.getElementById('sName');
   var urlInput = document.getElementById('sUrl');
   var err = document.getElementById('sErr');
+  var editing = false;
 
-  // SafeSearch follows the 18+ setting.
-  try {
-    if (window.MiniAdblock && !window.MiniAdblock.adult()) {
-      var safe = document.getElementById('safeField');
-      if (safe) safe.parentNode.removeChild(safe);
-    }
-  } catch (e) {}
-
-  function load() {
+  function localLoad() {
     try {
       var value = JSON.parse(localStorage.getItem(KEY) || '[]');
       return Array.isArray(value) ? value : [];
@@ -188,8 +523,48 @@
     }
   }
 
-  function save(list) {
+  function localSave(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function load() {
+    if (bridge) {
+      try {
+        var value = JSON.parse(bridge.list() || '[]');
+        if (Array.isArray(value)) return value;
+      } catch (e) {}
+    }
+    return localLoad();
+  }
+
+  function addToList(name, url) {
+    if (bridge) {
+      try {
+        bridge.add(name, url);
+        return load();
+      } catch (e) {}
+    }
+    var list = localLoad();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url === url) return list;
+    }
+    if (list.length >= MAX) return null;
+    list.push({ name: name, url: url });
+    localSave(list);
+    return list;
+  }
+
+  function removeAt(index) {
+    if (bridge) {
+      try {
+        bridge.remove(index);
+        return load();
+      } catch (e) {}
+    }
+    var list = localLoad();
+    list.splice(index, 1);
+    localSave(list);
+    return list;
   }
 
   function normalize(raw) {
@@ -212,7 +587,7 @@
     }
   }
 
-  function close() {
+  function closeModal() {
     if (modal.hidden) return;
     modal.hidden = true;
     if (history.state && history.state.mtModal) {
@@ -220,7 +595,7 @@
     }
   }
 
-  function open() {
+  function openModal() {
     nameInput.value = '';
     urlInput.value = '';
     err.textContent = '';
@@ -229,7 +604,7 @@
     setTimeout(function () { urlInput.focus(); }, 60);
   }
 
-  function add() {
+  function addShortcut() {
     var url = normalize(urlInput.value);
     if (!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url)) {
       err.textContent = 'Enter a valid website address.';
@@ -237,46 +612,50 @@
     }
     var name = nameInput.value.trim() || hostOf(url);
     if (name.length > 30) name = name.slice(0, 30);
-    var list = load();
-    if (list.length >= 20) {
-      err.textContent = 'You can add up to 20 shortcuts.';
+    if (load().length >= MAX) {
+      err.textContent = 'You can add up to ' + MAX + ' shortcuts.';
       return;
     }
-    list.push({ name: name, url: url });
-    save(list);
+    var updated = addToList(name, url);
+    if (updated === null) {
+      err.textContent = 'You can add up to ' + MAX + ' shortcuts.';
+      return;
+    }
     renderCustom();
-    close();
+    closeModal();
   }
 
   function renderCustom() {
     Array.prototype.forEach.call(grid.querySelectorAll('.tile'), function (node) {
       node.remove();
     });
-    load().forEach(function (item, index) {
-      var cell = document.createElement('div');
-      cell.className = 'tile';
+    var list = load();
+    list.forEach(function (item, index) {
+      var cell = document.createElement('a');
+      cell.className = 'sc tile';
+      cell.href = item.url;
 
-      var link = document.createElement('a');
-      link.href = item.url;
-
+      var iconWrap = document.createElement('span');
+      iconWrap.className = 'scIcon';
       var icon = document.createElement('img');
-      icon.className = 'ico';
       icon.alt = '';
       icon.src = faviconFor(item.url);
       icon.onerror = function () {
         if (!icon.parentNode) return;
         var letter = document.createElement('span');
-        letter.className = 'ico letter';
+        letter.className = 'scIcon letter';
         letter.textContent = (item.name || '?').charAt(0).toUpperCase();
-        link.replaceChild(letter, icon);
+        iconWrap.replaceChild(letter, icon);
       };
+      iconWrap.appendChild(icon);
 
       var label = document.createElement('span');
-      label.className = 'label';
+      label.className = 'scLabel';
       label.textContent = item.name;
 
-      link.appendChild(icon);
-      link.appendChild(label);
+      var chev = document.createElement('span');
+      chev.className = 'scChev';
+      chev.textContent = '\u203A';
 
       var remove = document.createElement('button');
       remove.type = 'button';
@@ -287,32 +666,61 @@
         event.preventDefault();
         event.stopPropagation();
         if (confirm('Remove "' + item.name + '"?')) {
-          var list = load();
-          list.splice(index, 1);
-          save(list);
+          removeAt(index);
           renderCustom();
         }
       };
 
-      cell.appendChild(link);
+      cell.appendChild(iconWrap);
+      cell.appendChild(label);
+      cell.appendChild(chev);
       cell.appendChild(remove);
-      grid.appendChild(cell);
+      grid.insertBefore(cell, addBtn);
     });
   }
 
-  document.getElementById('addBtn').onclick = open;
-  document.getElementById('sCancel').onclick = close;
-  document.getElementById('sSave').onclick = add;
+  window.reloadShortcuts = renderCustom;
+
+  function migrateLegacyShortcuts() {
+    if (!bridge) return;
+    try {
+      var nativeList = JSON.parse(bridge.list() || '[]');
+      if (!Array.isArray(nativeList)) return;
+      var legacy = localLoad();
+      if (nativeList.length === 0 && legacy.length) {
+        legacy.forEach(function (item) {
+          if (item && item.url) {
+            bridge.add(item.name || hostOf(item.url), item.url);
+          }
+        });
+      }
+      if (nativeList.length > 0 || legacy.length) {
+        try { localStorage.removeItem(KEY); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
+  migrateLegacyShortcuts();
+
+  editBtn.onclick = function () {
+    editing = !editing;
+    document.body.classList.toggle('editing', editing);
+    editBtn.innerHTML = editing ? 'Done' : '\u270E Edit';
+  };
+
+  document.getElementById('addBtn').onclick = openModal;
+  document.getElementById('sCancel').onclick = closeModal;
+  document.getElementById('sSave').onclick = addShortcut;
 
   modal.onclick = function (event) {
-    if (event.target === modal) close();
+    if (event.target === modal) closeModal();
   };
 
   [nameInput, urlInput].forEach(function (input) {
     input.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') {
         event.preventDefault();
-        add();
+        addShortcut();
       }
     });
   });
@@ -322,6 +730,378 @@
   };
 
   renderCustom();
+})();
+
+/* ------------------------------------------------------------ search + gear */
+(function () {
+  var form = document.getElementById('searchForm');
+  var input = document.getElementById('q');
+
+  form.addEventListener('submit', function (event) {
+    var value = (input.value || '').trim();
+    if (!value) {
+      event.preventDefault();
+      input.focus();
+      return;
+    }
+    var looksLikeUrl = /^(https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::\d{1,5})?(\/.*)?$/i.test(value);
+    if (looksLikeUrl) {
+      event.preventDefault();
+      location.href = /^https?:\/\//i.test(value) ? value : 'https://' + value;
+    }
+  });
+
+  var gear = document.getElementById('gearBtn');
+  gear.addEventListener('click', function () {
+    try {
+      if (window.MiniUi && window.MiniUi.openMenu) {
+        window.MiniUi.openMenu();
+        return;
+      }
+    } catch (e) {}
+  });
+})();
+
+/* -------------------------------------------------------------------- news */
+(function () {
+  var FEEDS = {
+    top: {
+      url: 'https://feeds.bbci.co.uk/news/rss.xml',
+      source: 'BBC News',
+      more: 'https://www.bbc.co.uk/news'
+    },
+    tech: {
+      url: 'https://feeds.bbci.co.uk/news/technology/rss.xml',
+      source: 'BBC News',
+      more: 'https://www.bbc.co.uk/news/technology'
+    },
+    ai: {
+      url: 'https://news.google.com/rss/search?q=artificial+intelligence&hl=en-IN&gl=IN&ceid=IN:en',
+      source: 'Google News',
+      google: true,
+      more: 'https://news.google.com/search?q=artificial%20intelligence'
+    },
+    business: {
+      url: 'https://feeds.bbci.co.uk/news/business/rss.xml',
+      source: 'BBC News',
+      more: 'https://www.bbc.co.uk/news/business'
+    },
+    health: {
+      url: 'https://feeds.bbci.co.uk/news/health/rss.xml',
+      source: 'BBC News',
+      more: 'https://www.bbc.co.uk/news/health'
+    },
+    sports: {
+      url: 'https://feeds.bbci.co.uk/sport/rss.xml',
+      source: 'BBC Sport',
+      more: 'https://www.bbc.co.uk/sport'
+    },
+    world: {
+      url: 'https://feeds.bbci.co.uk/news/world/rss.xml',
+      source: 'BBC News',
+      more: 'https://www.bbc.co.uk/news/world'
+    }
+  };
+
+  var GLYPHS = {
+    top: '\uD83D\uDCF0',
+    tech: '\uD83D\uDCBB',
+    ai: '\uD83E\uDD16',
+    business: '\uD83D\uDCC8',
+    health: '\u2764\uFE0F',
+    sports: '\u26BD',
+    world: '\uD83C\uDF0D'
+  };
+
+  var MIN_SKELETON = 420;
+  var list = document.getElementById('newsList');
+  var empty = document.getElementById('empty');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var seeMore = document.getElementById('seeMore');
+  var retry = document.getElementById('retryBtn');
+
+  var cache = {};
+  var fallback = null;
+  var fallbackPromise = null;
+  var activeCat = 'top';
+  var requestId = 0;
+  var jsonpSeq = 0;
+
+  function pad(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+  function relTime(raw) {
+    if (!raw) return '';
+    var text = String(raw).replace(' ', 'T');
+    if (!/(Z|[+-]\d\d:?\d\d)$/.test(text)) text += 'Z';
+    var date = new Date(text);
+    if (isNaN(date.getTime())) return '';
+    var seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
+    if (seconds < 60) return 'just now';
+    var minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return minutes + 'm ago';
+    var hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + 'h ago';
+    var days = Math.floor(hours / 24);
+    if (days < 7) return days + 'd ago';
+    return date.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()];
+  }
+
+  function splitSource(title) {
+    var match = title.match(/^(.*)\s+-\s+([^-]{2,40})$/);
+    if (match) {
+      return { title: match[1].trim(), source: match[2].trim() };
+    }
+    return { title: title, source: '' };
+  }
+
+  function imageFromDescription(html) {
+    if (!html) return '';
+    var match = String(html).match(/<img[^>]+src=["']([^"']+)["']/i);
+    return match ? match[1] : '';
+  }
+
+  function normalize(items, feed, cat) {
+    return (items || []).map(function (item) {
+      var title = item.title || '';
+      var source = feed.source || 'News';
+      if (feed.google) {
+        var parsed = splitSource(title);
+        title = parsed.title;
+        if (parsed.source) source = parsed.source;
+      }
+      var image = item.thumbnail
+        || (item.enclosure && item.enclosure.link)
+        || imageFromDescription(item.description)
+        || '';
+      return {
+        cat: cat,
+        title: title,
+        url: item.link || '',
+        source: source,
+        time: relTime(item.pubDate),
+        image: image
+      };
+    }).filter(function (item) {
+      return item.title && item.url;
+    }).slice(0, 10);
+  }
+
+  function jsonp(url, done) {
+    var name = '__adberryNews' + (++jsonpSeq);
+    var script = document.createElement('script');
+    var finished = false;
+    var timer = setTimeout(function () { finish(null); }, 9000);
+
+    function finish(data) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = null; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+      done(data);
+    }
+
+    window[name] = function (data) { finish(data); };
+    script.onerror = function () { finish(null); };
+    script.src = 'https://api.rss2json.com/v1/api.json?count=10&callback='
+      + name + '&rss_url=' + encodeURIComponent(url);
+    document.head.appendChild(script);
+  }
+
+  function loadFallback() {
+    if (fallback) return Promise.resolve(fallback);
+    if (fallbackPromise) return fallbackPromise;
+    fallbackPromise = fetch('news-fallback.json', { cache: 'no-store' })
+      .then(function (response) { return response.json(); })
+      .then(function (data) { fallback = Array.isArray(data) ? data : []; return fallback; })
+      .catch(function () { fallback = []; return fallback; });
+    return fallbackPromise;
+  }
+
+  function skeletonCard() {
+    var card = document.createElement('div');
+    card.className = 'newsCard skel';
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    var body = document.createElement('div');
+    body.className = 'newsBody';
+    var line1 = document.createElement('div');
+    line1.className = 'line';
+    var line2 = document.createElement('div');
+    line2.className = 'line short';
+    body.appendChild(line1);
+    body.appendChild(line2);
+    card.appendChild(thumb);
+    card.appendChild(body);
+    return card;
+  }
+
+  function renderSkeletons() {
+    list.textContent = '';
+    empty.hidden = true;
+    for (var i = 0; i < 3; i++) {
+      list.appendChild(skeletonCard());
+    }
+  }
+
+  function thumbFor(item) {
+    var thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    if (item.image) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = item.image;
+      img.onerror = function () {
+        if (img.parentNode) img.parentNode.removeChild(img);
+        thumb.classList.add('ph');
+        thumb.setAttribute('data-glyph', GLYPHS[item.cat] || GLYPHS.top);
+        thumb.setAttribute('data-cat', item.cat || 'top');
+      };
+      thumb.appendChild(img);
+    } else {
+      thumb.classList.add('ph');
+      thumb.setAttribute('data-glyph', GLYPHS[item.cat] || GLYPHS.top);
+      thumb.setAttribute('data-cat', item.cat || 'top');
+    }
+    return thumb;
+  }
+
+  function newsCard(item) {
+    var card = document.createElement('a');
+    card.className = 'newsCard';
+    card.href = item.url;
+
+    var body = document.createElement('div');
+    body.className = 'newsBody';
+    var headline = document.createElement('h3');
+    headline.textContent = item.title;
+
+    var meta = document.createElement('div');
+    meta.className = 'newsMeta';
+    var source = document.createElement('span');
+    source.className = 'src';
+    source.textContent = item.source || 'News';
+    var dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.textContent = '\u2022';
+    var time = document.createElement('span');
+    time.textContent = item.time || relTime(item.pubDate);
+    meta.appendChild(source);
+    meta.appendChild(dot);
+    meta.appendChild(time);
+
+    body.appendChild(headline);
+    body.appendChild(meta);
+
+    var chev = document.createElement('span');
+    chev.className = 'nChev';
+    chev.textContent = '\u203A';
+
+    card.appendChild(thumbFor(item));
+    card.appendChild(body);
+    card.appendChild(chev);
+    return card;
+  }
+
+  function renderItems(items) {
+    list.textContent = '';
+    if (!items || !items.length) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    items.forEach(function (item) {
+      list.appendChild(newsCard(item));
+    });
+  }
+
+  function showEmpty() {
+    list.textContent = '';
+    empty.hidden = false;
+  }
+
+  function fallbackFor(cat) {
+    return loadFallback().then(function (all) {
+      return all.filter(function (item) { return item.cat === cat; });
+    });
+  }
+
+  function select(cat, force) {
+    if (!FEEDS[cat]) return;
+    activeCat = cat;
+
+    chips.forEach(function (chip) {
+      var on = chip.getAttribute('data-cat') === cat;
+      chip.classList.toggle('active', on);
+      chip.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on && chip.scrollIntoView) {
+        try { chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }
+    });
+
+    if (seeMore) seeMore.href = FEEDS[cat].more || 'https://news.google.com/';
+
+    if (!force && cache[cat]) {
+      renderItems(cache[cat]);
+      return;
+    }
+
+    var id = ++requestId;
+    var started = Date.now();
+    renderSkeletons();
+
+    function deliver(items) {
+      var wait = Math.max(0, MIN_SKELETON - (Date.now() - started));
+      setTimeout(function () {
+        if (id !== requestId) return;
+        if (items && items.length) {
+          cache[cat] = items;
+          renderItems(items);
+        } else {
+          showEmpty();
+        }
+      }, wait);
+    }
+
+    jsonp(FEEDS[cat].url, function (data) {
+      if (id !== requestId) return;
+      var items = data && data.status === 'ok' ? normalize(data.items, FEEDS[cat], cat) : [];
+      if (items.length) {
+        deliver(items);
+        return;
+      }
+      fallbackFor(cat).then(function (itemsFallback) {
+        if (id !== requestId) return;
+        deliver(itemsFallback.map(function (item) {
+          return {
+            cat: item.cat || cat,
+            title: item.title,
+            url: item.url,
+            source: item.source || 'News',
+            time: relTime(item.pubDate),
+            image: item.image || ''
+          };
+        }));
+      });
+    });
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      select(chip.getAttribute('data-cat'));
+    });
+  });
+
+  retry.addEventListener('click', function () {
+    delete cache[activeCat];
+    select(activeCat, true);
+  });
+
+  select('top');
 })();
 </script>
 <script src="theme.js"></script>

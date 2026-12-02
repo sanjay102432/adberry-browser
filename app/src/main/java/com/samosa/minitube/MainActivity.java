@@ -21,10 +21,15 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.content.res.ColorStateList;
 import android.util.Log;
+import android.view.ContextThemeWrapper;
+import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -41,12 +46,15 @@ import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.webkit.WebSettingsCompat;
@@ -62,10 +70,15 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLDecoder;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
@@ -75,6 +88,8 @@ public class MainActivity extends Activity {
     private static final String HOME_URL = "https://appassets.androidplatform.net/assets/home.html";
     private static final String DOWNLOADS_URL =
             "https://appassets.androidplatform.net/assets/downloads.html";
+    private static final String ABOUT_URL =
+            "https://appassets.androidplatform.net/assets/about.html";
     private static final String YOUTUBE_URL = "https://m.youtube.com/shorts";
     private static final String GOOGLE_ACCOUNT_URL = "https://accounts.google.com/";
     private static final String THEME_IMAGE_URL =
@@ -101,9 +116,15 @@ public class MainActivity extends Activity {
     private ImageView navHomeIcon;
     private ImageView navYoutubeIcon;
     private ImageView navMenuIcon;
+    private TextView navHomeLabel;
+    private TextView navYoutubeLabel;
+    private TextView navMenuLabel;
     private View topBar;
     private View bottomBar;
     private FrameLayout root;
+    private View loadingOverlay;
+    private View loadingCard;
+    private TextView loadingText;
     private ImageView themeBackdrop;
     private Bitmap themeBitmap;
     private long themeBitmapStamp = -1;
@@ -129,20 +150,18 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         prefs = new Prefs(this);
+        // Ad blocking and adult-content filtering are compulsory in AdBerry.
+        prefs.setAdblock(true);
+        prefs.setBlockAdult(true);
         adBlocker = new AdBlocker(this);
-        adBlocker.setEnabled(prefs.adblock());
-        adBlocker.setAdultEnabled(prefs.blockAdult());
-        // The Theme menu is gone in 2.4; keep the browser chrome on the default
-        // dark palette so an old gradient/photo cannot get stuck forever.
-        prefs.setTheme(0);
+        adBlocker.setEnabled(true);
+        adBlocker.setAdultEnabled(true);
 
         bind();
         setupWebView();
         // CookieManager is only reliable once the WebView exists, so the
         // Restricted Mode cookie is applied after setup.
-        if (prefs.blockAdult()) {
-            applyRestrictedMode(true);
-        }
+        applyRestrictedMode(true);
         setupBars();
         applyTheme();
 
@@ -174,6 +193,12 @@ public class MainActivity extends Activity {
         navHomeIcon = findViewById(R.id.navHomeIcon);
         navYoutubeIcon = findViewById(R.id.navYoutubeIcon);
         navMenuIcon = findViewById(R.id.navMenuIcon);
+        navHomeLabel = findViewById(R.id.navHomeLabel);
+        navYoutubeLabel = findViewById(R.id.navYoutubeLabel);
+        navMenuLabel = findViewById(R.id.navMenuLabel);
+        loadingOverlay = findViewById(R.id.loadingOverlay);
+        loadingCard = findViewById(R.id.loadingCard);
+        loadingText = findViewById(R.id.loadingText);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -238,6 +263,7 @@ public class MainActivity extends Activity {
                 downloadsPageVisible = url != null && url.startsWith(DOWNLOADS_URL);
                 progress.setVisibility(View.VISIBLE);
                 progress.setProgress(0);
+                showLoading();
                 showUrl(url);
                 updateNav();
                 updateBars(url);
@@ -250,11 +276,13 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 downloadsPageVisible = url != null && url.startsWith(DOWNLOADS_URL);
                 progress.setVisibility(View.GONE);
+                hideLoading();
                 updateNav();
                 showUrl(url);
                 updateBars(url);
                 if (url != null && (url.startsWith(HOME_URL)
-                        || url.startsWith(DOWNLOADS_URL))) {
+                        || url.startsWith(DOWNLOADS_URL)
+                        || url.startsWith(ABOUT_URL))) {
                     applyPageTheme();
                 }
                 if (googleSignIn) {
@@ -309,6 +337,7 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
+                    hideLoading();
                     showError(request.getUrl().toString(), String.valueOf(error.getDescription()));
                 }
             }
@@ -326,6 +355,9 @@ public class MainActivity extends Activity {
             public void onProgressChanged(WebView view, int newProgress) {
                 progress.setProgress(newProgress);
                 progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                if (newProgress >= 100) {
+                    hideLoading();
+                }
             }
 
             @Override
@@ -364,7 +396,7 @@ public class MainActivity extends Activity {
                 topBar.setVisibility(View.VISIBLE);
                 updateBars(webView.getUrl());
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+                applyTheme();
             }
 
             @Override
@@ -376,18 +408,15 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new DownloadBridge(), "MiniDownloads");
         webView.addJavascriptInterface(new ThemeBridge(), "MiniTheme");
         webView.addJavascriptInterface(new AdblockBridge(), "MiniAdblock");
+        webView.addJavascriptInterface(new ShortcutsBridge(), "MiniShortcuts");
+        webView.addJavascriptInterface(new UiBridge(), "MiniUi");
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             if (url == null || url.startsWith("blob:") || url.startsWith("data:")) {
                 toast("This download isn't supported");
                 return;
             }
-            Runnable start = () -> {
-                long id = enqueueDownload(url, userAgent, contentDisposition, mimeType);
-                if (id >= 0) {
-                    ui.postDelayed(this::openDownloadsPage, 600);
-                }
-            };
+            Runnable start = () -> startDownload(url, userAgent, contentDisposition, mimeType);
             if (Build.VERSION.SDK_INT <= 28
                     && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -458,12 +487,51 @@ public class MainActivity extends Activity {
             }
         });
 
+        View navYoutube = findViewById(R.id.navYoutube);
         findViewById(R.id.navHome).setOnClickListener(v -> webView.loadUrl(HOME_URL));
-        findViewById(R.id.navYoutube).setOnClickListener(v -> {
+        navYoutube.setOnClickListener(v -> {
             updateBars(YOUTUBE_URL);
             webView.loadUrl(YOUTUBE_URL);
         });
+        navYoutube.setOnLongClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            showShortcutDialog();
+            return true;
+        });
+        final float[] touchStartY = new float[1];
+        final boolean[] draggingUp = new boolean[1];
+        navYoutube.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    touchStartY[0] = event.getY();
+                    draggingUp[0] = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (touchStartY[0] - event.getY() > dp(30)) {
+                        draggingUp[0] = true;
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (draggingUp[0]) {
+                        draggingUp[0] = false;
+                        v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        showShortcutDialog();
+                        return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    draggingUp[0] = false;
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
         findViewById(R.id.navMenu).setOnClickListener(this::showMenu);
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void navigate(String input) {
@@ -552,64 +620,110 @@ public class MainActivity extends Activity {
             youtube = url != null && YouTubeMode.matches(Uri.parse(url).getHost());
         } catch (Exception ignored) {
         }
-        bottomBar.setVisibility(youtube ? View.GONE : View.VISIBLE);
         boolean home = url != null && url.startsWith(HOME_URL);
+        // Keep the navigation bar available on every page so the YouTube
+        // shortcut is always one tap away.
+        bottomBar.setVisibility(View.VISIBLE);
         int active = getColor(R.color.accent);
-        int idle = getColor(R.color.text_dim);
-        navHomeIcon.setColorFilter(home ? active : idle);
-        navYoutubeIcon.setColorFilter(youtube ? active : idle);
-        navMenuIcon.setColorFilter(idle);
+        int idle = prefs.dark() ? getColor(R.color.text_dim)
+                : getColor(R.color.light_text_dim);
+        setNavActive(navHomeIcon, navHomeLabel, home, active, idle);
+        setNavActive(navYoutubeIcon, navYoutubeLabel, youtube, active, idle);
+        if (navMenuIcon != null) {
+            navMenuIcon.setColorFilter(idle);
+        }
+        if (navMenuLabel != null) {
+            navMenuLabel.setTextColor(idle);
+        }
+    }
+
+    private static void setNavActive(ImageView icon, TextView label, boolean active,
+                                     int activeColor, int idleColor) {
+        if (icon != null) {
+            icon.setColorFilter(active ? activeColor : idleColor);
+        }
+        if (label != null) {
+            label.setTextColor(active ? activeColor : idleColor);
+            label.setAlpha(active ? 1f : 0.9f);
+        }
     }
 
     // ------------------------------------------------------------------ theme
     private void applyTheme() {
-        final int generation = ++themeGeneration;
-        int mode = prefs.theme();
-        int start = prefs.themeStart();
-        int end = prefs.themeEnd();
-        int bar = 0xCC0E1014;
-        boolean hasImage = mode == 6 && themeImageFile().exists();
+        boolean dark = prefs.dark();
+        int bg = dark ? getColor(R.color.bg) : getColor(R.color.light_bg);
+        int surface = dark ? getColor(R.color.surface) : getColor(R.color.light_surface);
+        int surface2 = dark ? getColor(R.color.surface2) : getColor(R.color.light_surface2);
+        int text = dark ? getColor(R.color.text) : getColor(R.color.light_text);
+        int dim = dark ? getColor(R.color.text_dim) : getColor(R.color.light_text_dim);
+        int hint = dark ? getColor(R.color.hint) : getColor(R.color.light_hint);
+        int accent = getColor(R.color.accent);
 
-        if (!hasImage) {
+        themeGeneration++;
+        if (themeBitmap != null) {
+            themeBitmap.recycle();
+            themeBitmap = null;
+            themeBitmapStamp = -1;
+        }
+        if (themeBackdrop != null) {
             themeBackdrop.setImageDrawable(null);
-            if (themeBitmap != null) {
-                themeBitmap.recycle();
-                themeBitmap = null;
-                themeBitmapStamp = -1;
-            }
+            themeBackdrop.setBackgroundColor(bg);
         }
 
-        if (hasImage) {
-            themeBackdrop.setBackgroundColor(0xFF0E1014);
-            loadThemeBitmap(generation);
-            topBar.setBackgroundColor(bar);
-            bottomBar.setBackgroundColor(bar);
-            setSystemBars(0xFF0E1014, 0xFF0E1014);
-        } else if (mode >= 2 && mode <= 5) {
-            themeBackdrop.setBackground(new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR, new int[]{start, end}));
-            topBar.setBackgroundColor(bar);
-            bottomBar.setBackgroundColor(bar);
-            setSystemBars(start, end);
-        } else if (mode == 1) {
-            themeBackdrop.setBackgroundColor(0xFF000000);
-            topBar.setBackgroundColor(0xFF000000);
-            bottomBar.setBackgroundColor(0xFF000000);
-            setSystemBars(0xFF000000, 0xFF000000);
-        } else {
-            themeBackdrop.setBackgroundColor(getColor(R.color.bg));
-            topBar.setBackgroundColor(getColor(R.color.bg));
-            bottomBar.setBackgroundColor(getColor(R.color.surface));
-            setSystemBars(getColor(R.color.bg), getColor(R.color.bg));
+        root.setBackgroundColor(bg);
+        topBar.setBackgroundColor(bg);
+        bottomBar.setBackgroundColor(surface);
+
+        urlBar.setTextColor(text);
+        urlBar.setHintTextColor(hint);
+        urlBar.setBackground(roundedBackground(surface2, 21f));
+
+        btnBack.setColorFilter(text);
+        btnForward.setColorFilter(text);
+        btnReload.setColorFilter(text);
+
+        progress.setProgressTintList(ColorStateList.valueOf(accent));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(surface2));
+        ProgressBar ring = findViewById(R.id.loadingRing);
+        if (ring != null) {
+            ring.setIndeterminateTintList(ColorStateList.valueOf(accent));
         }
+        if (loadingOverlay != null) {
+            loadingOverlay.setBackgroundColor(dark ? 0x33000000 : 0x33FFFFFF);
+        }
+        if (loadingCard != null) {
+            loadingCard.setBackground(cardBackground(surface, surface2));
+        }
+        if (loadingText != null) {
+            loadingText.setTextColor(dim);
+        }
+
+        setSystemBars(bg, surface, !dark);
+        updateBars(webView == null ? null : webView.getUrl());
         applyPageTheme();
+    }
+
+    private GradientDrawable roundedBackground(int color, float radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radiusDp));
+        return drawable;
+    }
+
+    private GradientDrawable cardBackground(int color, int stroke) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(20));
+        drawable.setStroke(dp(1), stroke);
+        return drawable;
     }
 
     private void applyPageTheme() {
         try {
             String url = webView == null ? null : webView.getUrl();
             if (url != null && (url.startsWith(HOME_URL)
-                    || url.startsWith(DOWNLOADS_URL))) {
+                    || url.startsWith(DOWNLOADS_URL)
+                    || url.startsWith(ABOUT_URL))) {
                 webView.evaluateJavascript(
                         "window.applyMiniTheme&&window.applyMiniTheme()", null);
             }
@@ -617,12 +731,46 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void setSystemBars(int status, int navigation) {
+    private void setSystemBars(int status, int navigation, boolean lightBackground) {
         try {
             getWindow().setStatusBarColor(status);
             getWindow().setNavigationBarColor(navigation);
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (lightBackground) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            } else {
+                flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            }
+            decor.setSystemUiVisibility(flags);
         } catch (Throwable ignored) {
         }
+    }
+
+    private void showLoading() {
+        if (loadingOverlay == null) {
+            return;
+        }
+        loadingOverlay.animate().cancel();
+        loadingOverlay.setAlpha(0f);
+        loadingOverlay.setVisibility(View.VISIBLE);
+        loadingOverlay.animate().alpha(1f).setDuration(120).start();
+    }
+
+    private void hideLoading() {
+        if (loadingOverlay == null || loadingOverlay.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        loadingOverlay.animate().cancel();
+        loadingOverlay.animate().alpha(0f).setDuration(150)
+                .withEndAction(() -> {
+                    if (loadingOverlay != null) {
+                        loadingOverlay.setVisibility(View.GONE);
+                    }
+                })
+                .start();
     }
 
     private File themeImageFile() {
@@ -846,7 +994,10 @@ public class MainActivity extends Activity {
     }
 
     private void showMenu(View anchor) {
-        PopupMenu pm = new PopupMenu(this, anchor);
+        ContextThemeWrapper themed = new ContextThemeWrapper(this,
+                prefs.dark() ? android.R.style.Theme_Material
+                        : android.R.style.Theme_Material_Light);
+        PopupMenu pm = new PopupMenu(themed, anchor);
         try {
             java.lang.reflect.Field field = PopupMenu.class.getDeclaredField("mPopup");
             field.setAccessible(true);
@@ -857,76 +1008,58 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {
         }
-        int blocked = adBlocker.blockedCount();
-        String blockTitle;
-        if (!adBlocker.isEnabled()) {
-            blockTitle = "Block ads (off)";
-        } else if (blocked > 0) {
-            blockTitle = "Block ads (" + blocked + " blocked)";
-        } else {
-            blockTitle = "Block ads";
-        }
-        String adultTitle = prefs.blockAdult()
-                ? "Block 18+ content (on)" : "Block 18+ content (off)";
 
-        pm.getMenu().add(0, 1, 0, "Desktop site")
+        pm.getMenu().add(0, 1, 0, "Add custom shortcut")
+                .setIcon(R.drawable.ic_menu_shortcut);
+        pm.getMenu().add(0, 2, 1, "Downloads")
+                .setIcon(R.drawable.ic_menu_download);
+        pm.getMenu().add(0, 3, 2, prefs.dark()
+                        ? "Switch to light theme" : "Switch to dark theme")
+                .setIcon(R.drawable.ic_menu_theme);
+        pm.getMenu().add(0, 4, 3, "Desktop site")
                 .setIcon(R.drawable.ic_menu_desktop)
                 .setCheckable(true).setChecked(prefs.desktop());
-        pm.getMenu().add(0, 2, 1, blockTitle)
-                .setIcon(R.drawable.ic_menu_shield)
-                .setCheckable(true).setChecked(adBlocker.isEnabled());
-        pm.getMenu().add(0, 3, 2, adultTitle)
-                .setIcon(R.drawable.ic_menu_adult)
-                .setCheckable(true).setChecked(prefs.blockAdult());
-        pm.getMenu().add(0, 4, 3, "Downloads")
-                .setIcon(R.drawable.ic_menu_download);
-        pm.getMenu().add(0, 5, 4, "Clear browsing data")
-                .setIcon(R.drawable.ic_menu_clear);
-        pm.getMenu().add(0, 6, 5, "Secure DNS")
-                .setIcon(R.drawable.ic_menu_dns);
-        pm.getMenu().add(0, 7, 6, "Google account")
+        pm.getMenu().add(0, 5, 4, "Google account")
                 .setIcon(R.drawable.ic_menu_account);
-        pm.getMenu().add(0, 8, 7, "About AdBerry")
+        pm.getMenu().add(0, 6, 5, "Clear browsing data")
+                .setIcon(R.drawable.ic_menu_clear);
+        pm.getMenu().add(0, 7, 6, "About AdBerry")
                 .setIcon(R.drawable.ic_menu_info);
-        if (blocked > 0) {
-            pm.getMenu().add(0, 9, 8, "Reset blocked count (" + blocked + ")")
-                    .setIcon(R.drawable.ic_menu_reset);
-        }
+
         pm.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
-                    toggleDesktop();
+                    showShortcutDialog();
                     return true;
                 case 2:
-                    toggleAdblock();
-                    return true;
-                case 3:
-                    toggleAdult();
-                    return true;
-                case 4:
                     openDownloadsPage();
                     return true;
+                case 3:
+                    toggleTheme();
+                    return true;
+                case 4:
+                    toggleDesktop();
+                    return true;
                 case 5:
-                    confirmClear();
-                    return true;
-                case 6:
-                    showSecureDns();
-                    return true;
-                case 7:
                     openGoogleAccount();
                     return true;
-                case 8:
-                    showAbout();
+                case 6:
+                    confirmClear();
                     return true;
-                case 9:
-                    adBlocker.resetCount();
-                    toast("Blocked count reset");
+                case 7:
+                    showAbout();
                     return true;
                 default:
                     return false;
             }
         });
         pm.show();
+    }
+
+    private void toggleTheme() {
+        prefs.setDark(!prefs.dark());
+        applyTheme();
+        toast(prefs.dark() ? "Dark theme" : "Light theme");
     }
 
     private void toggleDesktop() {
@@ -984,7 +1117,7 @@ public class MainActivity extends Activity {
     }
 
     private void confirmClear() {
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Clear browsing data?")
                 .setMessage("Cache, history, form data and site storage will be cleared. "
                         + "Logins, saved accounts and downloads stay.")
@@ -1002,8 +1135,6 @@ public class MainActivity extends Activity {
         webView.clearFormData();
         clearSiteStorage();
 
-        prefs.setTheme(0);
-        prefs.setThemeGradient(0xFF0F2027, 0xFF2C5364);
         File image = themeImageFile();
         if (image.exists()) {
             image.delete();
@@ -1091,25 +1222,169 @@ public class MainActivity extends Activity {
     }
 
     private void showAbout() {
-        new AlertDialog.Builder(this)
-                .setTitle("AdBerry 2.5")
-                .setMessage("AdBerry is a tiny browser with built-in ad blocking and a YouTube mode.\n\n"
-                        + "â€¢ Ads and trackers blocked at the network level\n"
-                        + "â€¢ Website filters from EasyList, EasyPrivacy and AdGuard\n"
-                        + "â€¢ 18+ domains blocked, plus YouTube Restricted Mode and SafeSearch\n"
-                        + "â€¢ YouTube rules ported from Adblock for YouTube 7.2.7\n"
-                        + "â€¢ YouTube tab opens Shorts; the bottom bar hides there\n"
-                        + "â€¢ In-app downloads page for files saved from websites\n"
-                        + "â€¢ No telemetry, no background services\n\n"
-                        + "Not affiliated with Google or YouTube.")
-                .setPositiveButton("OK", null)
-                .show();
+        webView.loadUrl(ABOUT_URL);
+    }
+
+    /**
+     * Adds a website to the home screen shortcuts. Opened by long pressing or
+     * dragging upward on the YouTube button in the bottom bar.
+     */
+    private void showShortcutDialog() {
+        int pad = dp(20);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, dp(8), pad, 0);
+
+        TextView hint = new TextView(this);
+        hint.setText("This link appears in the shortcut grid on the home screen.");
+        hint.setTextSize(12);
+        hint.setAlpha(0.7f);
+        hint.setPadding(0, 0, 0, dp(10));
+        box.addView(hint);
+
+        EditText name = new EditText(this);
+        name.setHint("Name (optional)");
+        name.setSingleLine(true);
+        name.setTextSize(15);
+        box.addView(name, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        EditText url = new EditText(this);
+        url.setHint("example.com");
+        url.setSingleLine(true);
+        url.setTextSize(15);
+        url.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(url, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        AlertDialog dialog = new AlertDialog.Builder(this, dialogTheme())
+                .setTitle("Add a website")
+                .setView(box)
+                .setPositiveButton("Add", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String address = normalizeShortcutUrl(url.getText().toString());
+                    if (address == null) {
+                        url.setError("Enter a website like example.com");
+                        return;
+                    }
+                    String label = name.getText().toString().trim();
+                    if (label.isEmpty()) {
+                        label = shortcutHost(address);
+                    }
+                    if (label.length() > 30) {
+                        label = label.substring(0, 30);
+                    }
+                    String updated = prefs.addShortcut(label, address);
+                    if (updated == null) {
+                        toast("You can add up to 20 shortcuts");
+                        return;
+                    }
+                    if (webView != null && webView.getUrl() != null
+                            && webView.getUrl().startsWith(HOME_URL)) {
+                        webView.evaluateJavascript(
+                                "window.reloadShortcuts&&window.reloadShortcuts()", null);
+                    }
+                    toast("Shortcut added");
+                    dialog.dismiss();
+                }));
+        dialog.show();
+        styleDialog(dialog);
+    }
+
+    /** Matches alert dialogs to the current dark/light palette and red accent. */
+    private void styleDialog(AlertDialog dialog) {
+        boolean dark = prefs.dark();
+        int surface = dark ? getColor(R.color.surface) : getColor(R.color.light_bg);
+        int line = dark ? getColor(R.color.surface2) : getColor(R.color.light_surface2);
+        int accent = getColor(R.color.accent);
+        int text = dark ? getColor(R.color.text) : getColor(R.color.light_text);
+        int dim = dark ? getColor(R.color.text_dim) : getColor(R.color.light_text_dim);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(cardBackground(surface, line));
+        }
+        Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positive != null) {
+            positive.setTextColor(accent);
+        }
+        Button negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (negative != null) {
+            negative.setTextColor(dim);
+        }
+        Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (neutral != null) {
+            neutral.setTextColor(dim);
+        }
+        TextView title = dialog.findViewById(
+                getResources().getIdentifier("alertTitle", "id", "android"));
+        if (title != null) {
+            title.setTextColor(text);
+        }
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) {
+            message.setTextColor(dim);
+        }
+    }
+
+    private int dialogTheme() {
+        return prefs.dark() ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
+    }
+
+    private static String normalizeShortcutUrl(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (!value.matches("(?i)^https?://.*")) {
+            value = "https://" + value;
+        }
+        if (!value.matches("(?i)^https?://[^\\s/]+\\.[^\\s/]+.*")) {
+            return null;
+        }
+        return value;
+    }
+
+    private static String shortcutHost(String url) {
+        try {
+            String host = Uri.parse(url).getHost();
+            if (host == null || host.isEmpty()) {
+                return url;
+            }
+            return host.startsWith("www.") ? host.substring(4) : host;
+        } catch (Exception e) {
+            return url;
+        }
     }
 
     private final class ThemeBridge {
         @JavascriptInterface
         public int mode() {
-            return prefs.theme();
+            return prefs.dark() ? 0 : 1;
+        }
+
+        @JavascriptInterface
+        public boolean dark() {
+            return prefs.dark();
+        }
+
+        @JavascriptInterface
+        public String accent() {
+            return colorHex(getColor(R.color.accent));
+        }
+
+        @JavascriptInterface
+        public void toggle() {
+            runOnUiThread(() -> {
+                prefs.setDark(!prefs.dark());
+                applyTheme();
+            });
         }
 
         @JavascriptInterface
@@ -1144,6 +1419,43 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean adult() {
             return prefs.blockAdult();
+        }
+    }
+
+    private final class ShortcutsBridge {
+        @JavascriptInterface
+        public String list() {
+            return prefs.shortcutsJson();
+        }
+
+        @JavascriptInterface
+        public String add(String name, String url) {
+            String cleanUrl = normalizeShortcutUrl(url);
+            if (cleanUrl == null) {
+                return prefs.shortcutsJson();
+            }
+            String cleanName = name == null ? "" : name.trim();
+            if (cleanName.isEmpty()) {
+                cleanName = shortcutHost(cleanUrl);
+            }
+            if (cleanName.length() > 30) {
+                cleanName = cleanName.substring(0, 30);
+            }
+            String updated = prefs.addShortcut(cleanName, cleanUrl);
+            return updated == null ? prefs.shortcutsJson() : updated;
+        }
+
+        @JavascriptInterface
+        public String remove(int index) {
+            return prefs.removeShortcut(index);
+        }
+    }
+
+    /** Lets the home page header gear open the same native popup menu. */
+    private final class UiBridge {
+        @JavascriptInterface
+        public void openMenu() {
+            runOnUiThread(() -> showMenu(findViewById(R.id.navMenu)));
         }
     }
 
@@ -1279,14 +1591,118 @@ public class MainActivity extends Activity {
         }
     }
 
-    private long enqueueDownload(String url, String userAgent, String contentDisposition,
-                                 String mimeType) {
+    private static final Map<String, String> MIME_TO_EXT = new HashMap<>();
+    private static final Map<String, String> EXT_TO_MIME = new HashMap<>();
+
+    static {
+        putMime("video/mp4", "mp4");
+        putMime("video/x-matroska", "mkv");
+        putMime("video/matroska", "mkv");
+        putMime("video/webm", "webm");
+        putMime("video/x-msvideo", "avi");
+        putMime("video/avi", "avi");
+        putMime("video/quicktime", "mov");
+        putMime("video/x-flv", "flv");
+        putMime("video/x-ms-wmv", "wmv");
+        putMime("video/x-m4v", "m4v");
+        putMime("video/mpeg", "mpg");
+        putMime("video/mp2t", "ts");
+        putMime("video/3gpp", "3gp");
+        putMime("video/ogg", "ogv");
+        putMime("application/vnd.apple.mpegurl", "m3u8");
+        putMime("application/x-mpegurl", "m3u8");
+        putMime("audio/mpeg", "mp3");
+        putMime("audio/mp4", "m4a");
+        putMime("audio/x-m4a", "m4a");
+        putMime("audio/aac", "aac");
+        putMime("audio/flac", "flac");
+        putMime("audio/x-flac", "flac");
+        putMime("audio/wav", "wav");
+        putMime("audio/x-wav", "wav");
+        putMime("audio/ogg", "ogg");
+        putMime("audio/opus", "opus");
+        putMime("audio/x-ms-wma", "wma");
+        putMime("image/jpeg", "jpg");
+        putMime("image/png", "png");
+        putMime("image/gif", "gif");
+        putMime("image/webp", "webp");
+        putMime("image/bmp", "bmp");
+        putMime("image/svg+xml", "svg");
+        putMime("image/heic", "heic");
+        putMime("image/avif", "avif");
+        putMime("application/pdf", "pdf");
+        putMime("application/zip", "zip");
+        putMime("application/x-zip-compressed", "zip");
+        putMime("application/vnd.rar", "rar");
+        putMime("application/x-7z-compressed", "7z");
+        putMime("application/gzip", "gz");
+        putMime("application/x-tar", "tar");
+        putMime("application/vnd.android.package-archive", "apk");
+        putMime("text/plain", "txt");
+        putMime("text/csv", "csv");
+        putMime("text/html", "html");
+        putMime("application/json", "json");
+        putMime("application/msword", "doc");
+        putMime("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx");
+        putMime("application/vnd.ms-excel", "xls");
+        putMime("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx");
+        putMime("application/vnd.ms-powerpoint", "ppt");
+        putMime("application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx");
+        putMime("application/epub+zip", "epub");
+        putMime("application/rtf", "rtf");
+    }
+
+    private static void putMime(String mime, String extension) {
+        MIME_TO_EXT.put(mime, extension);
+        if (!EXT_TO_MIME.containsKey(extension)) {
+            EXT_TO_MIME.put(extension, mime);
+        }
+    }
+
+    /**
+     * Starts a download. When the URL, Content-Disposition and MIME type are
+     * enough to name the file confidently it is enqueued immediately. When they
+     * are not (the usual cause of ".bin" files) the file is probed first so it
+     * is saved with the real extension and MIME type, as Chrome does.
+     */
+    private void startDownload(String url, String userAgent, String contentDisposition,
+                               String mimeType) {
+        String guessed = URLUtil.guessFileName(url, contentDisposition, mimeType);
+        String known = confidentExtension(guessed, url, contentDisposition, mimeType);
+        if (known != null) {
+            enqueueResolved(url, userAgent, withExtension(guessed, known),
+                    resolveMime(mimeType, known));
+            return;
+        }
+        final String referer = webView != null ? webView.getUrl() : null;
+        new Thread(() -> {
+            SniffResult sniff = sniffDownload(url, userAgent, referer);
+            String base = guessed;
+            String extension = null;
+            String mime = mimeType;
+            if (sniff != null) {
+                if (sniff.fileName != null && !sniff.fileName.trim().isEmpty()) {
+                    base = sniff.fileName;
+                }
+                extension = sniff.extension;
+                if (sniff.mime != null && !sniff.mime.isEmpty()) {
+                    mime = sniff.mime;
+                }
+            }
+            String name = extension != null ? withExtension(base, extension) : base;
+            String resolved = resolveMime(mime,
+                    extension != null ? extension : extFromName(name));
+            ui.post(() -> enqueueResolved(url, userAgent, name, resolved));
+        }, "minitube-download-probe").start();
+    }
+
+    private void enqueueResolved(String url, String userAgent, String rawName, String mimeType) {
         try {
-            String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+            String name = safeFileName(rawName);
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setMimeType(mimeType);
             request.setTitle(name);
-            request.setDescription("Downloadingâ€¦");
+            request.setDescription("Downloading...");
             request.setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
@@ -1302,22 +1718,326 @@ public class MainActivity extends Activity {
                 long id = manager.enqueue(request);
                 prefs.addDownloadId(id);
                 toast("Download started");
-                return id;
+                ui.postDelayed(this::openDownloadsPage, 600);
             }
         } catch (Exception e) {
             toast("Download failed");
         }
-        return -1;
+    }
+
+    private static String confidentExtension(String guessed, String url,
+                                             String contentDisposition, String mimeType) {
+        String extension = extFromName(contentDispositionFilename(contentDisposition));
+        if (isKnownExtension(extension)) return extension;
+        extension = extFromName(guessed);
+        if (isKnownExtension(extension)) return extension;
+        extension = extensionFromUrl(url);
+        if (isKnownExtension(extension)) return extension;
+        extension = extensionForMime(mimeType);
+        return isKnownExtension(extension) ? extension : null;
+    }
+
+    private static String extensionFromUrl(String url) {
+        try {
+            return extFromName(Uri.parse(url).getLastPathSegment());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String extFromName(String name) {
+        if (name == null) return null;
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        int dot = name.lastIndexOf('.');
+        if (dot <= slash || dot >= name.length() - 1) return null;
+        String extension = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        int end = extension.length();
+        for (int i = 0; i < extension.length(); i++) {
+            char c = extension.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) {
+                end = i;
+                break;
+            }
+        }
+        return end == 0 ? null : extension.substring(0, end);
+    }
+
+    private static boolean isKnownExtension(String extension) {
+        return extension != null && EXT_TO_MIME.containsKey(extension);
+    }
+
+    private static String extensionForMime(String mimeType) {
+        if (mimeType == null) return null;
+        int semi = mimeType.indexOf(';');
+        String key = (semi > 0 ? mimeType.substring(0, semi) : mimeType)
+                .trim().toLowerCase(Locale.ROOT);
+        String mapped = MIME_TO_EXT.get(key);
+        if (mapped != null) return mapped;
+        String guessed = android.webkit.MimeTypeMap.getSingleton()
+                .getExtensionFromMimeType(key);
+        if (guessed != null) {
+            guessed = guessed.toLowerCase(Locale.ROOT);
+            if (!guessed.equals("bin")) return guessed;
+        }
+        return null;
+    }
+
+    private static String mimeForExtension(String extension) {
+        if (extension == null || extension.isEmpty()) return null;
+        String key = extension.toLowerCase(Locale.ROOT);
+        String mapped = EXT_TO_MIME.get(key);
+        if (mapped != null) return mapped;
+        return android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(key);
+    }
+
+    private static String resolveMime(String mimeType, String extension) {
+        String fromExtension = mimeForExtension(extension);
+        if (fromExtension != null) return fromExtension;
+        if (mimeType != null && !mimeType.trim().isEmpty()) {
+            return mimeType.trim();
+        }
+        return "application/octet-stream";
+    }
+
+    private static String withExtension(String name, String extension) {
+        String safe = safeFileName(name);
+        if (extension == null || extension.isEmpty()) return safe;
+        String suffix = extension.toLowerCase(Locale.ROOT);
+        int dot = safe.lastIndexOf('.');
+        if (dot > 0 && dot < safe.length() - 1) {
+            return safe.substring(0, dot + 1) + suffix;
+        }
+        return safe + "." + suffix;
+    }
+
+    private static String safeFileName(String name) {
+        String cleaned = name == null ? "" : name.trim();
+        if (cleaned.isEmpty()) cleaned = "download";
+        StringBuilder safe = new StringBuilder(cleaned.length());
+        for (int i = 0; i < cleaned.length(); i++) {
+            char c = cleaned.charAt(i);
+            boolean bad = c < 0x20 || c == 0x7F || c == '\\' || c == '/' || c == ':'
+                    || c == '*' || c == '?' || c == '"' || c == '<' || c == '>'
+                    || c == '|';
+            safe.append(bad ? '_' : c);
+        }
+        cleaned = safe.toString().trim();
+        if (cleaned.isEmpty()) cleaned = "download";
+        if (cleaned.length() > 120) {
+            int dot = cleaned.lastIndexOf('.');
+            String extension = dot > 0 ? cleaned.substring(dot) : "";
+            int keep = Math.max(1, 120 - extension.length());
+            cleaned = cleaned.substring(0, keep) + extension;
+        }
+        return cleaned;
+    }
+
+    private static String contentDispositionFilename(String value) {
+        if (value == null || value.isEmpty()) return null;
+        String plain = null;
+        int index = 0;
+        while (index < value.length()) {
+            int equals = value.indexOf('=', index);
+            if (equals < 0) break;
+            int semi = value.indexOf(';', equals + 1);
+            String key = value.substring(index, equals).trim().toLowerCase(Locale.ROOT);
+            String raw = (semi < 0 ? value.substring(equals + 1)
+                    : value.substring(equals + 1, semi)).trim();
+            if (key.endsWith("filename*")) {
+                String decoded = decodeExtendedFilename(raw);
+                if (decoded != null && !decoded.isEmpty()) return decoded;
+            } else if (key.endsWith("filename")) {
+                plain = stripQuotes(raw);
+            }
+            index = semi < 0 ? value.length() : semi + 1;
+        }
+        return plain == null || plain.isEmpty() ? null : plain;
+    }
+
+    private static String decodeExtendedFilename(String raw) {
+        if (raw == null || raw.isEmpty()) return null;
+        int quote = raw.indexOf("''");
+        String encoded = quote >= 0 ? raw.substring(quote + 2) : raw;
+        try {
+            return stripQuotes(URLDecoder.decode(encoded, "UTF-8"));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String stripQuotes(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        if (trimmed.length() >= 2 && trimmed.charAt(0) == '"'
+                && trimmed.charAt(trimmed.length() - 1) == '"') {
+            return trimmed.substring(1, trimmed.length() - 1);
+        }
+        return trimmed;
+    }
+
+    private static final class SniffResult {
+        String fileName;
+        String extension;
+        String mime;
+    }
+
+    private SniffResult sniffDownload(String url, String userAgent, String referer) {
+        String target = url;
+        for (int hop = 0; hop < 5; hop++) {
+            HttpURLConnection connection = null;
+            InputStream stream = null;
+            try {
+                connection = (HttpURLConnection) new URL(target).openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("Range", "bytes=0-8191");
+                connection.setRequestProperty("Accept", "*/*");
+                if (userAgent != null && !userAgent.isEmpty()) {
+                    connection.setRequestProperty("User-Agent", userAgent);
+                }
+                if (referer != null && !referer.isEmpty()) {
+                    connection.setRequestProperty("Referer", referer);
+                }
+                String cookie = CookieManager.getInstance().getCookie(target);
+                if (cookie != null) {
+                    connection.setRequestProperty("Cookie", cookie);
+                }
+                int code = connection.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String location = connection.getHeaderField("Location");
+                    if (location == null) return null;
+                    target = new URL(new URL(target), location).toString();
+                    continue;
+                }
+                if (code >= 400) return null;
+                SniffResult result = new SniffResult();
+                result.fileName = contentDispositionFilename(
+                        connection.getHeaderField("Content-Disposition"));
+                String contentType = connection.getContentType();
+                if (contentType != null) {
+                    int semi = contentType.indexOf(';');
+                    result.mime = (semi > 0 ? contentType.substring(0, semi) : contentType)
+                            .trim().toLowerCase(Locale.ROOT);
+                }
+                result.extension = extFromName(result.fileName);
+                if (!isKnownExtension(result.extension)) {
+                    result.extension = extensionForMime(result.mime);
+                }
+                if (!isKnownExtension(result.extension)) {
+                    stream = connection.getInputStream();
+                    byte[] head = readHead(stream, 8192);
+                    result.extension = sniffExtension(head);
+                    if (result.extension != null && isGenericMime(result.mime)) {
+                        String fromMagic = mimeForExtension(result.extension);
+                        if (fromMagic != null) result.mime = fromMagic;
+                    }
+                }
+                if (result.extension == null && result.fileName == null) return null;
+                return result;
+            } catch (Exception e) {
+                return null;
+            } finally {
+                if (stream != null) {
+                    try {
+                        stream.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        }
+        return null;
+    }
+    private static boolean isGenericMime(String mime) {
+        return mime == null || mime.isEmpty()
+                || mime.equals("application/octet-stream")
+                || mime.equals("binary/octet-stream")
+                || mime.equals("application/download")
+                || mime.equals("application/force-download");
+    }
+
+    private static byte[] readHead(InputStream stream, int limit) throws IOException {
+        byte[] buffer = new byte[limit];
+        int total = 0;
+        while (total < limit) {
+            int read = stream.read(buffer, total, limit - total);
+            if (read <= 0) break;
+            total += read;
+        }
+        byte[] head = new byte[total];
+        System.arraycopy(buffer, 0, head, 0, total);
+        return head;
+    }
+
+    private static String sniffExtension(byte[] head) {
+        if (head == null || head.length < 4) return null;
+        // EBML header: Matroska (.mkv) and WebM both start with 1A 45 DF A3.
+        if ((head[0] & 0xFF) == 0x1A && (head[1] & 0xFF) == 0x45
+                && (head[2] & 0xFF) == 0xDF && (head[3] & 0xFF) == 0xA3) {
+            String text = new String(head, 0, Math.min(head.length, 128),
+                    java.nio.charset.StandardCharsets.ISO_8859_1);
+            return text.contains("webm") ? "webm" : "mkv";
+        }
+        if (head.length >= 12 && head[4] == 'f' && head[5] == 't'
+                && head[6] == 'y' && head[7] == 'p') {
+            String brand = new String(head, 8, 4,
+                    java.nio.charset.StandardCharsets.ISO_8859_1);
+            if ("qt  ".equals(brand)) return "mov";
+            if (brand.startsWith("3gp")) return "3gp";
+            return "mp4";
+        }
+        if (head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
+                && head.length >= 12) {
+            if (head[8] == 'A' && head[9] == 'V' && head[10] == 'I') return "avi";
+            if (head[8] == 'W' && head[9] == 'A' && head[10] == 'V') return "wav";
+            if (head[8] == 'W' && head[9] == 'E' && head[10] == 'B') return "webp";
+        }
+        if (head[0] == 'F' && head[1] == 'L' && head[2] == 'V') return "flv";
+        if (head[0] == 'O' && head[1] == 'g' && head[2] == 'g' && head[3] == 'S') {
+            return "ogg";
+        }
+        if (head[0] == 'I' && head[1] == 'D' && head[2] == '3') return "mp3";
+        if ((head[0] & 0xFF) == 0xFF && (head[1] & 0xE0) == 0xE0) return "mp3";
+        if ((head[0] & 0xFF) == 0x00 && (head[1] & 0xFF) == 0x00
+                && (head[2] & 0xFF) == 0x01 && (head[3] & 0xFF) == 0xBA) {
+            return "mpg";
+        }
+        if ((head[0] & 0xFF) == 0x47
+                && (head.length < 189 || (head[188] & 0xFF) == 0x47)) {
+            return "ts";
+        }
+        if (head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F') {
+            return "pdf";
+        }
+        if ((head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N'
+                && head[3] == 'G') {
+            return "png";
+        }
+        if ((head[0] & 0xFF) == 0xFF && (head[1] & 0xFF) == 0xD8) return "jpg";
+        if (head[0] == 'G' && head[1] == 'I' && head[2] == 'F') return "gif";
+        if (head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4) {
+            return "zip";
+        }
+        return null;
     }
 
     private void showError(String failedUrl, String reason) {
+        boolean dark = prefs.dark();
+        String bg = dark ? "#0e1014" : "#ffffff";
+        String fg = dark ? "#e8eaed" : "#111827";
+        String dim = dark ? "#8b93a1" : "#5b6472";
         String html = "<!doctype html><html><head>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<style>body{background:#0e1014;color:#e8eaed;font-family:sans-serif;"
+                + "<style>body{background:" + bg + ";color:" + fg
+                + ";font-family:sans-serif;"
                 + "display:flex;align-items:center;justify-content:center;height:100vh;margin:0;"
                 + "text-align:center;padding:24px}h1{font-size:20px;margin:0 0 8px}"
-                + "p{color:#8b93a1;font-size:14px;margin:0 0 20px;word-break:break-all}"
-                + "a{display:inline-block;background:#ff4d4d;color:#fff;text-decoration:none;"
+                + "p{color:" + dim + ";font-size:14px;margin:0 0 20px;word-break:break-all}"
+                + "a{display:inline-block;background:#5B21F5;color:#fff;text-decoration:none;"
                 + "padding:10px 18px;border-radius:10px;font-size:14px}</style></head>"
                 + "<body><div><h1>Can't reach this page</h1><p>"
                 + TextUtils.htmlEncode(reason == null ? "" : reason)
@@ -1352,7 +2072,8 @@ public class MainActivity extends Activity {
         if (url == null) {
             return;
         }
-        if (url.startsWith(HOME_URL) || url.startsWith(DOWNLOADS_URL)) {
+        if (url.startsWith(HOME_URL) || url.startsWith(DOWNLOADS_URL)
+                || url.startsWith(ABOUT_URL)) {
             urlBar.setText("");
         } else if (!isInternal(url)) {
             urlBar.setText(url);
@@ -1361,7 +2082,8 @@ public class MainActivity extends Activity {
 
     private boolean isInternal(String url) {
         return url == null || url.startsWith("about:") || url.startsWith("data:")
-                || url.startsWith(HOME_URL) || url.startsWith(DOWNLOADS_URL);
+                || url.startsWith(HOME_URL) || url.startsWith(DOWNLOADS_URL)
+                || url.startsWith(ABOUT_URL);
     }
 
     private void openIntent(Intent intent) {

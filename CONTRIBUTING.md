@@ -22,7 +22,7 @@ documentation correction, or a well-reproduced bug report.
 
 ## 1. Ground rules
 
-- **Stay under 1 MB.** The release APK is 795 KB. A change that pushes it over
+- **Stay under 1 MB.** The release APK is 896 KB. A change that pushes it over
   needs a strong reason and a size plan.
 - **One dependency.** The app ships exactly one (`androidx.webkit:webkit`).
   Adding another needs discussion first.

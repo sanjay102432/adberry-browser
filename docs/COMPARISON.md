@@ -4,7 +4,7 @@
 > each Android browser, not on a controlled lab audit. Install sizes are
 > approximate and change with every release, ABI and device. Verify anything
 > important on your own phone before switching. AdBerry's numbers are measured
-> from `AdBerry-2.5.0.apk`.
+> from `AdBerry-2.6.0.apk`.
 
 The interesting comparison is not "which browser is best". It is **which
 trade-off you want**. AdBerry deliberately trades engine ownership, extensions
@@ -16,7 +16,7 @@ and tabs for size, auditability and a combined filter set.
 
 | | **AdBerry** | Chrome | Brave | Firefox | DuckDuckGo | Opera | Via | Samsung Internet |
 |---|---|---|---|---|---|---|---|---|
-| **Install size** | **795 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB | ~100 MB+ |
+| **Install size** | **896 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB | ~100 MB+ |
 | **Engine** | System WebView | Blink | Blink | Gecko | System WebView | Blink | System WebView | Blink |
 | **Ad/tracker blocking** | Built in, network + cosmetic | No | Shields | Extensions (uBlock) | Tracker blocking | Built in | Basic option | Content-blocker extensions |
 | **YouTube in-stream ads** | JS + URL rules (best effort) | No | Partial | Via uBlock | No | No | No | No |
@@ -214,7 +214,7 @@ collects minimal usage data; Chrome, Opera and Samsung Internet collect more.
 
 ## 5. Where AdBerry wins
 
-1. **Size.** 795 KB versus hundreds of megabytes. It installs in a second and
+1. **Size.** 896 KB versus hundreds of megabytes. It installs in a second and
    updates in a second.
 2. **Auditability.** Six Java classes, two JS files, four Python tools. You can
    read every network decision.
