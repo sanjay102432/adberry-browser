@@ -106,6 +106,8 @@ public class MainActivity extends Activity {
             "^\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d{1,5})?(?:[/?#].*)?$");
     private static final int REQ_STORAGE = 41;
     private static final int REQ_THEME_IMAGE = 42;
+    private static final int REQ_MEDIA_FOLDER = 43;
+    private static final int REQ_NOTIFICATIONS = 44;
 
     private WebView webView;
     private EditText urlBar;
@@ -113,6 +115,7 @@ public class MainActivity extends Activity {
     private ImageButton btnBack;
     private ImageButton btnForward;
     private ImageButton btnReload;
+    private ImageButton btnDownload;
     private ImageView navHomeIcon;
     private ImageView navYoutubeIcon;
     private ImageView navMenuIcon;
@@ -141,6 +144,13 @@ public class MainActivity extends Activity {
     private boolean googleSignIn;
     private boolean ytDocStart;
     private boolean adblockDocStart;
+    private boolean pageHasVideo;
+    private String detectedMediaUrl = "";
+    private boolean mediaFetching;
+    private boolean pendingMediaPicker;
+    private int mediaFetchToken;
+    private AlertDialog mediaLoadingDialog;
+    private MediaPickerDialog mediaPicker;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -150,6 +160,12 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         prefs = new Prefs(this);
+        MediaJobStore.init(this);
+        if (!MediaDownloadService.isRunning()) {
+            MediaJobStore.recoverActive(this,
+                    "Download stopped when AdBerry closed. Tap retry to continue.");
+        }
+        DownloadEngine.prime(this);
         // Ad blocking and adult-content filtering are compulsory in AdBerry.
         prefs.setAdblock(true);
         prefs.setBlockAdult(true);
@@ -190,6 +206,7 @@ public class MainActivity extends Activity {
         btnBack = findViewById(R.id.btnBack);
         btnForward = findViewById(R.id.btnForward);
         btnReload = findViewById(R.id.btnReload);
+        btnDownload = findViewById(R.id.btnDownload);
         navHomeIcon = findViewById(R.id.navHomeIcon);
         navYoutubeIcon = findViewById(R.id.navYoutubeIcon);
         navMenuIcon = findViewById(R.id.navMenuIcon);
@@ -261,6 +278,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 downloadsPageVisible = url != null && url.startsWith(DOWNLOADS_URL);
+                pageHasVideo = false;
+                detectedMediaUrl = "";
                 progress.setVisibility(View.VISIBLE);
                 progress.setProgress(0);
                 showLoading();
@@ -300,6 +319,13 @@ public class MainActivity extends Activity {
                 }
                 if (!ytDocStart || !adblockDocStart) {
                     fallbackInject(url);
+                }
+                if (!isInternal(url)) {
+                    view.evaluateJavascript(MediaUrls.detectorScript(MainActivity.this), null);
+                }
+                if (pendingMediaPicker && !isInternal(url)) {
+                    pendingMediaPicker = false;
+                    ui.postDelayed(MainActivity.this::openMediaDownload, 700);
                 }
             }
 
@@ -410,6 +436,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AdblockBridge(), "MiniAdblock");
         webView.addJavascriptInterface(new ShortcutsBridge(), "MiniShortcuts");
         webView.addJavascriptInterface(new UiBridge(), "MiniUi");
+        webView.addJavascriptInterface(new MediaBridge(), "MiniMedia");
 
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             if (url == null || url.startsWith("blob:") || url.startsWith("data:")) {
@@ -468,6 +495,7 @@ public class MainActivity extends Activity {
             }
         });
         btnReload.setOnClickListener(v -> webView.reload());
+        btnDownload.setOnClickListener(v -> openMediaDownload());
 
         urlBar.setOnEditorActionListener((v, actionId, event) -> {
             boolean go = actionId == EditorInfo.IME_ACTION_GO
@@ -612,6 +640,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateBars(String url) {
+        updateDownloadButton(url);
         if (customView != null) {
             return;
         }
@@ -1013,17 +1042,21 @@ public class MainActivity extends Activity {
                 .setIcon(R.drawable.ic_menu_shortcut);
         pm.getMenu().add(0, 2, 1, "Downloads")
                 .setIcon(R.drawable.ic_menu_download);
-        pm.getMenu().add(0, 3, 2, prefs.dark()
+        pm.getMenu().add(0, 8, 2, "Download video from this page")
+                .setIcon(R.drawable.ic_menu_download);
+        pm.getMenu().add(0, 9, 3, "Download folder")
+                .setIcon(R.drawable.ic_menu_folder);
+        pm.getMenu().add(0, 3, 4, prefs.dark()
                         ? "Switch to light theme" : "Switch to dark theme")
                 .setIcon(R.drawable.ic_menu_theme);
-        pm.getMenu().add(0, 4, 3, "Desktop site")
+        pm.getMenu().add(0, 4, 5, "Desktop site")
                 .setIcon(R.drawable.ic_menu_desktop)
                 .setCheckable(true).setChecked(prefs.desktop());
-        pm.getMenu().add(0, 5, 4, "Google account")
+        pm.getMenu().add(0, 5, 6, "Google account")
                 .setIcon(R.drawable.ic_menu_account);
-        pm.getMenu().add(0, 6, 5, "Clear browsing data")
+        pm.getMenu().add(0, 6, 7, "Clear browsing data")
                 .setIcon(R.drawable.ic_menu_clear);
-        pm.getMenu().add(0, 7, 6, "About AdBerry")
+        pm.getMenu().add(0, 7, 8, "About AdBerry")
                 .setIcon(R.drawable.ic_menu_info);
 
         pm.setOnMenuItemClickListener(item -> {
@@ -1033,6 +1066,12 @@ public class MainActivity extends Activity {
                     return true;
                 case 2:
                     openDownloadsPage();
+                    return true;
+                case 8:
+                    openMediaDownload();
+                    return true;
+                case 9:
+                    pickMediaFolder();
                     return true;
                 case 3:
                     toggleTheme();
@@ -1107,6 +1146,180 @@ public class MainActivity extends Activity {
 
     private void openDownloadsPage() {
         webView.loadUrl(DOWNLOADS_URL);
+    }
+
+    // ------------------------------------------------------- media downloads
+
+    private void updateDownloadButton(String url) {
+        if (btnDownload == null) {
+            return;
+        }
+        boolean visible = url != null && !isInternal(url)
+                && (MediaUrls.supported(url) || pageHasVideo);
+        btnDownload.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    private void openMediaDownload() {
+        String page = webView == null ? null : webView.getUrl();
+        if (page == null || isInternal(page)) {
+            toast("Open a video page first");
+            return;
+        }
+        if (mediaFetching) {
+            toast("Still reading the available formats");
+            return;
+        }
+        if (MediaUrls.drm(page)) {
+            showMediaError(page, "This service streams with DRM, so yt-dlp can't download it.");
+            return;
+        }
+        // Pages the engine doesn't know can still hold a plain <video> stream.
+        String target = page;
+        if (!MediaUrls.supported(page) && detectedMediaUrl != null
+                && (detectedMediaUrl.startsWith("http://")
+                || detectedMediaUrl.startsWith("https://"))) {
+            target = detectedMediaUrl;
+        }
+        final String url = target;
+        mediaFetching = true;
+        final int token = ++mediaFetchToken;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(24), dp(22), dp(24), dp(8));
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(getColor(R.color.accent)));
+        box.addView(spinner, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView label = new TextView(this);
+        label.setText("Reading available formats\u2026");
+        label.setTextSize(14);
+        label.setTextColor(prefs.dark() ? getColor(R.color.text) : getColor(R.color.light_text));
+        label.setGravity(android.view.Gravity.CENTER);
+        label.setPadding(0, dp(10), 0, dp(2));
+        box.addView(label);
+        TextView hint = new TextView(this);
+        hint.setText(DownloadEngine.isReady()
+                ? "yt-dlp is asking the site for its format list."
+                : "First run prepares yt-dlp and FFmpeg. This can take a few seconds.");
+        hint.setTextSize(11);
+        hint.setTextColor(prefs.dark() ? getColor(R.color.text_dim)
+                : getColor(R.color.light_text_dim));
+        hint.setGravity(android.view.Gravity.CENTER);
+        box.addView(hint);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme())
+                .setTitle("Prepare download")
+                .setView(box)
+                .setNegativeButton("Cancel", null);
+        mediaLoadingDialog = builder.create();
+        styleDialog(mediaLoadingDialog);
+        mediaLoadingDialog.setOnDismissListener(d -> {
+            if (mediaFetching) {
+                mediaFetching = false;
+                mediaFetchToken++;
+            }
+        });
+        mediaLoadingDialog.show();
+
+        DownloadEngine.fetchFormats(this, url, new DownloadEngine.FetchCallback() {
+            @Override
+            public void onFormats(MediaInfo info) {
+                if (token != mediaFetchToken) {
+                    return;
+                }
+                mediaFetching = false;
+                if (mediaLoadingDialog != null) {
+                    mediaLoadingDialog.dismiss();
+                    mediaLoadingDialog = null;
+                }
+                if (info.videos.size() <= 1 && info.audios.isEmpty()) {
+                    showMediaError(url, "No downloadable video or audio was found on this page.");
+                    return;
+                }
+                mediaPicker = new MediaPickerDialog(MainActivity.this, prefs, info, url,
+                        new MediaPickerDialog.Listener() {
+                            @Override
+                            public void onDownload(MediaJob job) {
+                                startMediaJob(job);
+                            }
+
+                            @Override
+                            public void onPickFolder() {
+                                pickMediaFolder();
+                            }
+                        });
+                mediaPicker.show();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (token != mediaFetchToken) {
+                    return;
+                }
+                mediaFetching = false;
+                if (mediaLoadingDialog != null) {
+                    mediaLoadingDialog.dismiss();
+                    mediaLoadingDialog = null;
+                }
+                showMediaError(url, message);
+            }
+        });
+    }
+
+    private void showMediaError(String url, String message) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme())
+                .setTitle("Can't read this video")
+                .setMessage(message)
+                .setPositiveButton("Retry", (d, w) -> openMediaDownload())
+                .setNeutralButton("Downloads", (d, w) -> openDownloadsPage())
+                .setNegativeButton("Close", null);
+        AlertDialog dialog = builder.create();
+        styleDialog(dialog);
+        dialog.show();
+    }
+
+    private void startMediaJob(MediaJob job) {
+        MediaJobStore.saveNow(this, job);
+        MediaDownloadService.start(this, job.id);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                    REQ_NOTIFICATIONS);
+        }
+        toast("Download started \u00b7 " + job.qualityLabel);
+    }
+
+    private void pickMediaFolder() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(intent, REQ_MEDIA_FOLDER);
+        } catch (Exception e) {
+            toast("This device has no folder picker");
+        }
+    }
+
+    private void openMediaFile(String uriString, String mime) {
+        if (uriString == null || uriString.isEmpty()) {
+            toast("File is not ready yet");
+            return;
+        }
+        try {
+            Uri uri = Uri.parse(uriString);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mime == null || mime.isEmpty() ? "*/*" : mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            toast("No app can open this file");
+        } catch (Exception e) {
+            toast("Can't open this file");
+        }
     }
 
     private void openGoogleAccount() {
@@ -1456,6 +1669,129 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openMenu() {
             runOnUiThread(() -> showMenu(findViewById(R.id.navMenu)));
+        }
+    }
+
+    private final class MediaBridge {
+
+        @JavascriptInterface
+        public void detect(String pageUrl, String mediaUrl, String poster) {
+            ui.post(() -> {
+                if (webView == null || pageUrl == null) {
+                    return;
+                }
+                String current = webView.getUrl();
+                if (current == null) {
+                    return;
+                }
+                try {
+                    if (!Uri.parse(pageUrl).getHost().equals(Uri.parse(current).getHost())) {
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+                pageHasVideo = true;
+                detectedMediaUrl = mediaUrl == null ? "" : mediaUrl;
+                updateDownloadButton(current);
+            });
+        }
+
+        @JavascriptInterface
+        public String list() {
+            if (!downloadsPageVisible) {
+                return "[]";
+            }
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String folder() {
+            return MediaPublisher.folderLabel(MainActivity.this, prefs.mediaDest());
+        }
+
+        @JavascriptInterface
+        public String status() {
+            return DownloadEngine.statusText();
+        }
+
+        @JavascriptInterface
+        public String cancel(String id) {
+            DownloadEngine.cancel(MainActivity.this, id);
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String retry(String id) {
+            MediaJob job = MediaJobStore.get(MainActivity.this, id);
+            if (job != null && !job.active()) {
+                DownloadEngine.clearCanceled(id);
+                job.status = MediaJob.QUEUED;
+                job.error = "";
+                job.progress = 0;
+                job.doneBytes = 0;
+                job.totalBytes = 0;
+                job.speed = 0;
+                job.etaSeconds = -1;
+                job.finishedAt = 0;
+                MediaJobStore.saveNow(MainActivity.this, job);
+                MediaDownloadService.start(MainActivity.this, id);
+                ui.post(() -> {
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(
+                                new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                                REQ_NOTIFICATIONS);
+                    }
+                });
+            }
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String remove(String id) {
+            MediaJob job = MediaJobStore.get(MainActivity.this, id);
+            if (job != null && job.active()) {
+                DownloadEngine.cancel(MainActivity.this, id);
+            }
+            if (job != null && !job.active()) {
+                MediaPublisher.delete(MainActivity.this, job);
+            }
+            MediaJobStore.remove(MainActivity.this, id);
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String open(String id) {
+            MediaJob job = MediaJobStore.get(MainActivity.this, id);
+            if (job != null) {
+                ui.post(() -> openMediaFile(job.fileUri, job.mime));
+            }
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String clearFinished() {
+            MediaJobStore.clearFinished(MainActivity.this);
+            return MediaJobStore.json(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void pickFolder() {
+            ui.post(MainActivity.this::pickMediaFolder);
+        }
+
+        @JavascriptInterface
+        public void updateEngine() {
+            DownloadEngine.retryInit();
+            ui.post(() -> toast("Updating yt-dlp\u2026"));
+            DownloadEngine.updateEngine(MainActivity.this,
+                    message -> toast(message));
+        }
+
+        @JavascriptInterface
+        public void openPicker() {
+            ui.post(MainActivity.this::openMediaDownload);
         }
     }
 
@@ -2087,6 +2423,14 @@ public class MainActivity extends Activity {
     }
 
     private void openIntent(Intent intent) {
+        if (intent != null && intent.getBooleanExtra("open_media", false)) {
+            // Deep link used to open the format picker from outside the app.
+            pendingMediaPicker = true;
+        }
+        if (intent != null && intent.getBooleanExtra("open_downloads", false)) {
+            webView.loadUrl(DOWNLOADS_URL);
+            return;
+        }
         if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction())
                 && intent.getData() != null) {
             String url = intent.getData().toString();
@@ -2141,6 +2485,24 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_THEME_IMAGE && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             saveThemeImage(data.getData());
+            return;
+        }
+        if (requestCode == REQ_MEDIA_FOLDER && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            Uri tree = data.getData();
+            int flags = data.getFlags()
+                    & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try {
+                getContentResolver().takePersistableUriPermission(tree, flags);
+            } catch (Exception ignored) {
+            }
+            prefs.setMediaDest(tree.toString());
+            if (mediaPicker != null) {
+                mediaPicker.refreshFolder();
+            }
+            toast("Saving media to "
+                    + MediaPublisher.folderLabel(this, tree.toString()));
         }
     }
 
@@ -2164,6 +2526,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
+        if (mediaPicker != null) {
+            mediaPicker.dismiss();
+            mediaPicker = null;
+        }
+        if (mediaLoadingDialog != null) {
+            mediaLoadingDialog.dismiss();
+            mediaLoadingDialog = null;
+        }
         if (themeBackdrop != null) {
             themeBackdrop.setImageDrawable(null);
         }

@@ -14,7 +14,7 @@ documentation correction, or a well-reproduced bug report.
 | A site that loads badly | Include the URL, what you expected, and a screenshot or logcat line |
 | A false positive (legit site blocked) | Report the domain; it goes in `AdBlocker.ALLOW` or the filter exceptions |
 | A missing ad/tracker | Report the host; it may belong in a filter list upstream |
-| A code change | Open a PR that keeps the APK under 1 MB |
+| A code change | Open a PR that keeps the browser shell around 1 MB and documents any engine change |
 | A YouTube fix | Test with the checklist in [§4](#4-youtube-playback-changes) |
 | Better docs | PRs are welcome; keep claims accurate and verifiable |
 
@@ -22,10 +22,11 @@ documentation correction, or a well-reproduced bug report.
 
 ## 1. Ground rules
 
-- **Stay under 1 MB.** The release APK is 896 KB. A change that pushes it over
-  needs a strong reason and a size plan.
-- **One dependency.** The app ships exactly one (`androidx.webkit:webkit`).
-  Adding another needs discussion first.
+- **Keep the shell small.** The release APK is about 95 MB only because of the
+  bundled media engine; the browser shell itself is still roughly 1.7 MB
+  uncompressed. Shell changes that add a lot of code need a strong reason.
+- **Dependencies are deliberate.** WebKit, Core, DocumentFile and the
+  youtubedl-android engine. Adding another needs discussion first.
 - **Pure Java, one Activity.** No Kotlin, no Compose, no AppCompat, no
   fragments, no navigation library.
 - **No telemetry.** No analytics, crash reporting, ad SDKs or update services.
@@ -157,7 +158,7 @@ docs: correct bloom FPR claim
 
 - [ ] The change is focused and explained.
 - [ ] `./gradlew assembleDebug` passes.
-- [ ] `./gradlew assembleRelease` passes and the APK is under 1 MB.
+- [ ] `./gradlew assembleRelease` passes and the browser shell stays around 1 MB (the media engine adds ~95 MB).
 - [ ] No keystore, password, `local.properties` or `tools/filters/` in the diff.
 - [ ] Docs updated if behaviour, files or counts changed.
 - [ ] `CHANGELOG.md` updated for user-visible changes.

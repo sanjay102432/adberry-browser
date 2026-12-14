@@ -156,27 +156,61 @@ $buildTools = "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0"
 (Get-FileHash app\build\outputs\apk\release\app-release.apk -Algorithm SHA256).Hash
 ```
 
-You should see `package: name='com.samosa.minitube' versionCode='18'
-versionName='2.6.0'` and a valid v2 signature.
+You should see `package: name='com.samosa.minitube' versionCode='19'
+versionName='2.7.0'` and a valid v2 signature.
+
+### Media engine artifacts
+
+Version 2.7.0 depends on two large AARs from Maven Central:
+
+| Artifact | Size |
+|---|---|
+| `...:library:0.18.1` | 59,213,110 bytes |
+| `...:ffmpeg:0.18.1` | 139,371,444 bytes |
+
+Maven Central throttles these on some connections and Gradle abandons a stalled
+socket, so `settings.gradle.kts` prefers a local mirror at `../offline-maven`
+when it exists. Populate it with resumable downloads:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\fetch_media_engine.ps1
+```
+
+The script downloads `pom`, `module` and `aar` for `common`, `library` and
+`ffmpeg`, resumes partial files and checks the byte counts. The mirror lives
+outside the repository. If you do not need the downloader, delete the two
+`youtubedl-android` dependencies plus `DownloadEngine`/`Media*` classes and the
+APK returns to about 1 MB.
+
+`app/src/main/res/raw/keep.xml` pins `R.raw.ytdlp`; without it the resource
+shrinker removes the bundled yt-dlp executable and the engine fails at first
+launch with a missing-resource error.
 
 ---
 
 ## 5. Size budget
 
-AdBerry must stay **under 1 MB**. The 2.6.0 release is **916,862 bytes
-(896 KB)**. Before tagging a release, check:
+The browser shell must stay **under 1 MB**. The 2.7.0 release is
+**99,151,968 bytes (about 95 MB)** only because it bundles the optional
+yt-dlp/Python/FFmpeg engine: roughly 95 MB of native libraries for two ABIs plus
+a 3.2 MB yt-dlp executable in `res/raw`. Without the media engine the APK is
+back to about 1 MB.
+
+Before tagging a release, check:
 
 ```powershell
 (Get-Item app\build\outputs\apk\release\app-release.apk).Length
 ```
 
-If the APK grows, the usual causes are:
+If the APK grows unexpectedly, the usual causes are:
 
 | Cause | Fix |
 |---|---|
 | A new dependency | Remove it, or use R8 rules to strip it |
 | A larger filter list | Regenerate at a higher FPR, or trim sources |
 | A stray asset | Check `app/src/main/assets` |
+| An extra ABI | Keep `abiFilters` to `arm64-v8a` and `armeabi-v7a` |
+| Whole resource archives | Keep `jniLibs.useLegacyPackaging = true`, otherwise the Python/FFmpeg `.zip.so` files may not unpack at runtime |
 | Locale/resource bloat | Keep `localeFilters += listOf("en")` and resource shrinking on |
 | Dependency metadata | Keep `dependenciesInfo { includeInApk = false }` |
 
@@ -291,7 +325,8 @@ Get-ChildItem app\src\main\assets -File | Select-Object Name, Length
 Get-Content tools\filters\out\stats.txt
 ```
 
-Expected order of magnitude for 2.6.0:
+Expected order of magnitude for 2.7.0 (shell assets only; the engine lives in
+`lib/` and `res/raw`):
 
 ```text
 blocklist.bloom    ~364 KB   207,598 hosts
@@ -355,7 +390,7 @@ Set-Content -Path $path -Value $text -Encoding utf8NoBOM
 - [ ] `versionCode` incremented and `versionName` updated in `app/build.gradle.kts`
 - [ ] About dialog version string updated in `MainActivity`
 - [ ] `CHANGELOG.md` entry added
-- [ ] `assembleRelease` succeeds and APK is **under 1 MB**
+- [ ] `assembleRelease` succeeds and the **browser shell** stays around 1 MB (the engine adds ~95 MB)
 - [ ] `aapt dump badging` shows the right package, version and label
 - [ ] `apksigner verify` shows a valid v2 signature
 - [ ] SHA-256 recorded

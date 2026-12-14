@@ -9,4 +9,5 @@
     <string name="cd_back">Back</string>
     <string name="cd_forward">Forward</string>
     <string name="cd_reload">Reload</string>
+    <string name="cd_download">Download video</string>
 </resources>

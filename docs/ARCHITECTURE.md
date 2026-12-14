@@ -13,7 +13,7 @@ AdBerry is built under four hard constraints:
 
 | Constraint | Consequence |
 |---|---|
-| **APK under 1 MB** | No browser engine, no native libraries, no Compose/AppCompat, one dependency (`androidx.webkit`), R8 + resource shrinking |
+| **Browser shell under 1 MB** | No browser engine, no Compose/AppCompat in the shell, R8 + resource shrinking; the only large native payload is the optional yt-dlp/Python/FFmpeg engine (~95 MB) |
 | **Sideload only** | No Play policy workarounds; the package ID can stay `com.samosa.minitube` forever |
 | **One Activity, one WebView** | No tabs, no fragments, no navigation library; state lives in the Activity and in WebView history |
 | **No telemetry** | No analytics, crash reporting, ad SDK or update service; network traffic is only the pages you visit |
@@ -51,8 +51,9 @@ flowchart LR
 | **UI** | `MainActivity`, `activity_main.xml`, `res/` | main thread | chrome, menus, dialogs, fullscreen |
 | **Engine** | `WebView`, `WebViewClient`, `WebChromeClient`, `WebViewAssetLoader` | WebView threads | rendering, JS, navigation callbacks, local assets |
 | **Policy** | `AdBlocker`, `BloomFilter` | WebView background thread | block/allow/adult decisions, counter |
-| **Injection** | `yt.js`, `adblock.js` | page threads | ad metadata removal, cosmetic hiding |
-| **Persistence** | `Prefs`, `CookieManager`, `WebStorage`, `DownloadManager` | mixed | settings, logins, site data, downloads |
+| **Injection** | `yt.js`, `adblock.js`, `media.js` | page threads | ad metadata removal, cosmetic hiding, media detection |
+| **Media** | `DownloadEngine`, `MediaDownloadService`, `MediaPublisher` | service + engine pools | yt-dlp/FFmpeg jobs, progress, file publishing |
+| **Persistence** | `Prefs`, `MediaJobStore`, `CookieManager`, `WebStorage`, `DownloadManager` | mixed | settings, jobs, logins, site data, downloads |
 | **Build** | `tools/*.py` | developer machine | compile filter lists into assets |
 
 The policy layer is deliberately independent of the UI: it has no `Context`
@@ -311,10 +312,51 @@ YouTube costs style-recalculation time and can break the player.
 | Download callbacks / open file | main via `Handler` | — |
 | Bloom filter load | main thread during `onCreate` | one-time, ~600 KB read |
 | Script file load | first use | cached in a `synchronized` static field |
+| yt-dlp format fetch | `DownloadEngine` pool (4) | callbacks posted to main |
+| yt-dlp job + FFmpeg | `MediaDownloadService` pool (3) | one job per thread; `ConcurrentHashMap` cancel set |
+| Job persistence | service worker | throttled writes, `MediaJobStore` lock |
 
-No custom thread pools, no locks in the hot path, no disk I/O during request
-interception. The Bloom lookup is a handful of integer operations over a
-byte array.
+No custom thread pools in the request path, no locks in the hot path, no disk
+I/O during request interception. The Bloom lookup is a handful of integer
+operations over a byte array.
+
+### Media pipeline
+
+```text
+Download button ──► MainActivity.openMediaDownload()
+                         │
+                         ├─ DownloadEngine.fetchFormats(url)
+                         │      └─ yt-dlp --dump-single-json ──► MediaInfo
+                         │
+                         ├─ MediaPickerDialog (video / audio / subs / folder)
+                         │
+                         └─ MediaJobStore.saveNow(job)
+                                └─ MediaDownloadService.start(id)   [foreground]
+                                       └─ DownloadEngine.executeJob()
+                                              ├─ yt-dlp → cache/media/<id>/
+                                              ├─ progress → MediaJob + notification
+                                              └─ MediaPublisher.publish()
+                                                     └─ SAF / MediaStore / files
+```
+
+Design points:
+
+- **Formats come from `--dump-single-json`, not `VideoInfo`.** The typed mapper
+  in youtubedl-android does not expose `subtitles`/`automatic_captions`, and the
+  picker needs sizes, codecs and language names. `MediaInfo` parses the raw JSON
+  with `org.json` and groups video by height, preferring MP4/H.264.
+- **The service owns execution.** `MainActivity` only persists a job and calls
+  `startForegroundService`; the service survives page navigation and screen-off
+  and stops itself once no job is active.
+- **Three concurrent jobs.** More yt-dlp processes than that starve FFmpeg and
+  the UI on low-end phones.
+- **Cancellation is cooperative plus forceful.** `DownloadEngine.cancel` sets a
+  flag, calls `destroyProcessById`, deletes the temp tree and marks the job.
+- **Publishing is a copy, not a move.** The engine always writes inside the app
+  cache, then `MediaPublisher` streams the file into the chosen destination,
+  which works for SAF trees, MediaStore pending entries and plain files.
+- **Interruption is recoverable.** If the service dies, `onDestroy` marks
+  running jobs `INTERRUPTED`; Retry restarts the job from zero.
 
 ---
 
@@ -330,6 +372,8 @@ byte array.
 | `theme` | int | `0` | dormant theme mode (reset to 0 every start) |
 | `theme_start` / `theme_end` | int | gradient | dormant gradient colours |
 | `download_ids` | string | `""` | newest-first comma-separated `DownloadManager` ids |
+| `media_jobs` | string | `"[]"` | JSON array of media jobs (max 60, newest first), written by `MediaJobStore` |
+| `media_dest` | string | `""` | persisted SAF tree URI for media downloads; empty means `Downloads/AdBerry` |
 
 ### Cookies
 
@@ -344,10 +388,17 @@ non-YouTube, non-appasset origins only.
 
 ### Downloads
 
-Files go through `DownloadManager` to the public Downloads directory. The app
-stores only the ids; the Downloads page asks `DownloadManager` for status and
-reconciles missing entries. The HTTP cookie and user-agent are forwarded so
-authenticated downloads work.
+Browser downloads go through `DownloadManager` to the public Downloads
+directory. The app stores only the ids; the Downloads page asks
+`DownloadManager` for status and reconciles missing entries. The HTTP cookie and
+user-agent are forwarded so authenticated downloads work.
+
+Media downloads are separate. `MediaJobStore` keeps up to 60 `MediaJob` objects
+as one JSON string in the same `minitube` preferences file; progress ticks only
+mutate the in-memory cache and the foreground service flushes it about once a
+second. Finished files live wherever `MediaPublisher` put them (SAF tree,
+`Downloads/AdBerry` or the app Movies folder), and `MediaJob` keeps only the URI,
+display name and MIME type.
 
 ### Theme (dormant)
 
@@ -467,10 +518,16 @@ rewrites and a deep tree walk. 2.5 removed them.
 - **Locale filter** `en` only, so support libraries don't ship dozens of locales.
 - **Dependency metadata** excluded from the APK.
 - **Packaging excludes** Kotlin metadata, `DebugProbesKt.bin` and `META-INF`
-  version files (the app is pure Java, but WebKit may pull some).
-- **No native libs**, so there is no ABI split and no `lib/` directory.
+  version files; Kotlin classes survive only because youtubedl-android needs
+  them.
+- **Native libraries** come from the media engine and are restricted to
+  `arm64-v8a` and `armeabi-v7a` with `useLegacyPackaging = true` so the Python
+  and FFmpeg zip payloads can be extracted at runtime.
+- **Kept resources** — `res/raw/keep.xml` pins `R.raw.ytdlp`; without it the
+  shrinker removes the yt-dlp executable.
 
-The output is a single universal APK of about 896 KB.
+The output is an APK of about 95 MB (browser shell plus engine). Without the
+media engine it is about 1 MB.
 
 ---
 

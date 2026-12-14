@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  youtubedl-android reads the bundled yt-dlp executable through
+  Resources.openRawResource(R.raw.ytdlp). Resource shrinking cannot always
+  see that reference from the library's kept code, so pin the file here.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/ytdlp" />

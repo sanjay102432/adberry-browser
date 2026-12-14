@@ -4,11 +4,12 @@
 > each Android browser, not on a controlled lab audit. Install sizes are
 > approximate and change with every release, ABI and device. Verify anything
 > important on your own phone before switching. AdBerry's numbers are measured
-> from `AdBerry-2.6.0.apk`.
+> from `AdBerry-2.7.0.apk`.
 
 The interesting comparison is not "which browser is best". It is **which
 trade-off you want**. AdBerry deliberately trades engine ownership, extensions
-and tabs for size, auditability and a combined filter set.
+and tabs for auditability and a combined filter set, and from 2.7.0 it bundles a
+media engine instead of relying on another app.
 
 ---
 
@@ -16,8 +17,9 @@ and tabs for size, auditability and a combined filter set.
 
 | | **AdBerry** | Chrome | Brave | Firefox | DuckDuckGo | Opera | Via | Samsung Internet |
 |---|---|---|---|---|---|---|---|---|
-| **Install size** | **896 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB | ~100 MB+ |
+| **Install size** | **~95 MB** (engine bundled) | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB | ~100 MB+ |
 | **Engine** | System WebView | Blink | Blink | Gecko | System WebView | Blink | System WebView | Blink |
+| **Media downloader** | **yt-dlp + FFmpeg, real formats** | Basic | No | No | No | No | No | No |
 | **Ad/tracker blocking** | Built in, network + cosmetic | No | Shields | Extensions (uBlock) | Tracker blocking | Built in | Basic option | Content-blocker extensions |
 | **YouTube in-stream ads** | JS + URL rules (best effort) | No | Partial | Via uBlock | No | No | No | No |
 | **18+ domain filter** | **Built in** | No | No | No | No | No | No | No |
@@ -214,32 +216,35 @@ collects minimal usage data; Chrome, Opera and Samsung Internet collect more.
 
 ## 5. Where AdBerry wins
 
-1. **Size.** 896 KB versus hundreds of megabytes. It installs in a second and
-   updates in a second.
-2. **Auditability.** Six Java classes, two JS files, four Python tools. You can
-   read every network decision.
-3. **Combined policy.** Ads, cosmetic cleanup, adult domains, Restricted Mode
+1. **Auditability.** Fifteen Java classes, three JS files, four Python tools.
+   You can read every network and download decision.
+2. **Combined policy.** Ads, cosmetic cleanup, adult domains, Restricted Mode
    and SafeSearch in one toggle set, not four extensions and settings screens.
+3. **A full media downloader.** Format list, merge, conversion, subtitles,
+   folder choice and background queue in the same app — no second APK.
 4. **Login-preserving clear.** Cache/history/site data can be wiped without
    signing you out of Google or YouTube.
-5. **No background footprint.** No VPN service, no sync daemon, no telemetry
-   uploader.
-6. **Dependency minimalism.** One library, pure Java, no Kotlin runtime.
+5. **No telemetry and no VPN.** The only background service is the downloader
+   you explicitly start.
 
 ## 6. Where AdBerry loses
 
-1. **No engine ownership.** Rendering, JS and security patches arrive with the
+1. **Size.** ~95 MB because Python, yt-dlp and FFmpeg are bundled. Build without
+   the media engine to get back to about 1 MB.
+2. **No engine ownership.** Rendering, JS and security patches arrive with the
    system WebView, not with the app.
-2. **No extensions.** uBlock Origin-class filtering is impossible. The 450
+3. **No extensions.** uBlock Origin-class filtering is impossible. The 450
    generic selectors cannot match site-specific lists.
-3. **No tabs or session management.** One WebView, one window.
-4. **No sync, passwords, reading list or private mode.**
-5. **Google sign-in is unreliable** because Google blocks embedded WebViews.
-6. **Adult filtering is best-effort** and domain-level.
-7. **In-stream YouTube ads are not guaranteed** to disappear; Google changes the
+4. **No tabs or session management.** One WebView, one window.
+5. **No sync, passwords, reading list or private mode.**
+6. **Google sign-in is unreliable** because Google blocks embedded WebViews.
+7. **Adult filtering is best-effort** and domain-level.
+8. **In-stream YouTube ads are not guaranteed** to disappear; Google changes the
    player regularly.
-8. **Closed filter updates.** Lists are compiled into the APK; updating them
+9. **Closed filter updates.** Lists are compiled into the APK; updating them
    requires a new release.
+10. **Media extraction follows yt-dlp.** A site change can break downloads until
+    the engine is updated.
 
 ---
 
@@ -247,15 +252,16 @@ collects minimal usage data; Chrome, Opera and Samsung Internet collect more.
 
 | If you want… | Choose |
 |---|---|
-| The smallest possible browser with ads and adult domains filtered | **AdBerry** |
+| Ads and adult domains filtered plus a built-in video downloader | **AdBerry** |
 | Maximum privacy control and per-site tweaking | Brave or Firefox + uBlock |
 | Extensions on Android | Firefox |
 | Google sync, passwords and the safest default | Chrome |
 | One-hand UI and content blockers, Samsung ecosystem | Samsung Internet |
-| A minimal second browser for quick lookups | AdBerry or Via |
+| A minimal second browser for quick lookups | Via |
 | YouTube ad blocking as a priority | AdBerry (best effort) or Firefox + uBlock |
-| A browser whose entire policy you can audit | **AdBerry** (MIT, ~3k lines) |
+| A browser whose entire policy you can audit | **AdBerry** (MIT shell, ~4k lines) |
 | A system-wide adult filter for every app | AdBerry's Secure DNS helper + Private DNS |
+| The smallest possible APK | AdBerry built without the media engine, or Via |
 
 ---
 
@@ -264,11 +270,13 @@ collects minimal usage data; Chrome, Opera and Samsung Internet collect more.
 AdBerry is not trying to replace Chrome. It is trying to answer a narrower
 question:
 
-> *How much browser can you build in under a megabyte if you reuse the engine
-> Android already ships and spend the budget on filtering?*
+> *What if you reuse the engine Android already ships, spend the budget on a
+> small auditable policy layer, and add a self-contained media downloader?*
 
-The answer is a fast, auditable, single-window browser with a unusually broad
-filter set and a few honest limitations. If those trade-offs match your use, it
+The answer is a single-window browser with an unusually broad filter set, a
+capable downloader and a few honest limitations. The shell is about 1 MB; the
+95 MB download is almost entirely the bundled yt-dlp/Python/FFmpeg engine. If
+those trade-offs match your use, it
 is a useful daily driver or a very good second browser. If you need extensions,
 tabs or sync, use Firefox, Brave or Chrome — and keep AdBerry for the cases it
 was built for.

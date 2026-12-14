@@ -43,8 +43,14 @@ android {
         applicationId = "com.samosa.minitube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "2.6.0"
+        versionCode = 19
+        versionName = "2.7.0"
+
+        ndk {
+            // The media engine ships ~50 MB of native libraries per ABI.
+            // arm64 covers every Android 8+ phone this build targets.
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -91,6 +97,11 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // The bundled Python/FFmpeg executables are unpacked from the APK
+            // at first launch, so they must stay as real files on disk.
+            useLegacyPackaging = true
+        }
         resources.excludes += setOf(
             "META-INF/*.version",
             "META-INF/*.kotlin_module",
@@ -102,4 +113,11 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
+    implementation("androidx.core:core:1.8.0")
+    implementation("androidx.documentfile:documentfile:1.0.1")
+
+    // yt-dlp + bundled Python + FFmpeg for the in-browser media downloader.
+    val youtubedl = "0.18.1"
+    implementation("io.github.junkfood02.youtubedl-android:library:$youtubedl")
+    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:$youtubedl")
 }

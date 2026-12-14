@@ -10,6 +10,50 @@ settings.
 
 ---
 
+## [2.7.0] — 2026-12-14
+
+Built-in media downloader. APK: **99,151,968 bytes (about 95 MB, 94.6 MiB)**,
+`versionCode 19`, same `CN=MiniTube` signing key. The jump in size is the
+bundled yt-dlp/Python/FFmpeg engine for `arm64-v8a` and `armeabi-v7a`.
+
+### Added
+
+- **yt-dlp + FFmpeg media downloader** inside the browser
+  (`youtubedl-android` 0.18.1): the toolbar Download button appears on
+  supported sites and on pages with a `<video>` element.
+- Native format sheet built from yt-dlp's `--dump-single-json` output: up to
+  4K/1440p/1080p/720p/480p or Best, MP3/M4A/original audio, manual and
+  auto-generated subtitle languages, and a per-download folder choice.
+- Foreground download service with a three-download queue, live progress,
+  speed, size and ETA, system notifications, cancel, retry, remove and
+  interrupted-download recovery.
+- Publishing through a SAF tree, MediaStore `Downloads/AdBerry` (API 29+) or
+  the legacy public Downloads/app Movies folder, with unique file names.
+- **Update engine** action in the Downloads page to fetch the latest stable
+  yt-dlp without an app update.
+- `media.js` page detector, `res/raw/keep.xml` to stop resource shrinking from
+  dropping the yt-dlp binary, and `tools/fetch_media_engine.ps1` for resumable
+  engine downloads.
+- Optional local Maven mirror (`../offline-maven`) so builds do not depend on
+  Maven Central's throttled 59 MB and 139 MB artifacts.
+
+### Changed
+
+- `downloads.html` now has a Media downloads section above the browser
+  downloads list, with a folder line and engine status.
+- Minimal JS bridge additions (`MiniMedia`) and two menu items: Download video
+  from this page, and Download folder.
+- Version `2.7.0`, `versionCode 19`; `POST_NOTIFICATIONS`,
+  `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_DATA_SYNC` permissions;
+  `largeHeap` for the engine.
+
+### Notes
+
+- The engine is **GPL-3.0**. See the licensing section of the README before
+  distributing binaries.
+
+---
+
 ## [2.6.0] — 2026-12-03
 
 News-first home screen and purple brand refresh. APK: **916,862 bytes

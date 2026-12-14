@@ -169,4 +169,21 @@ final class Prefs {
         }
         sp.edit().putString(DOWNLOAD_IDS, out.toString()).apply();
     }
+
+    /** SAF tree URI chosen for media downloads; empty means Downloads/AdBerry. */
+    String mediaDest() {
+        return sp.getString("media_dest", "");
+    }
+
+    void setMediaDest(String uri) {
+        sp.edit().putString("media_dest", uri == null ? "" : uri).apply();
+    }
+
+    boolean mediaTried() {
+        return sp.getBoolean("media_hint_seen", false);
+    }
+
+    void setMediaTried() {
+        sp.edit().putBoolean("media_hint_seen", true).apply();
+    }
 }

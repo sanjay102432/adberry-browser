@@ -52,6 +52,13 @@
                 android:textSize="14sp" />
 
             <ImageButton
+                android:id="@+id/btnDownload"
+                style="@style/ToolBtn"
+                android:contentDescription="@string/cd_download"
+                android:src="@drawable/ic_download"
+                android:visibility="gone" />
+
+            <ImageButton
                 android:id="@+id/btnReload"
                 style="@style/ToolBtn"
                 android:contentDescription="@string/cd_reload"

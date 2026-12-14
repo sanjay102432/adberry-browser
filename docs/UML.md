@@ -1,7 +1,7 @@
 # UML
 
 All diagrams are [Mermaid](https://mermaid.js.org/) and render directly on
-GitHub. They describe version 2.6.0.
+GitHub. They describe version 2.7.0.
 
 ---
 
@@ -83,6 +83,8 @@ classDiagram
         +downloadIds() long[]
         +addDownloadId(long)
         +removeDownloadId(long)
+        +mediaDest() String
+        +setMediaDest(String)
     }
 
     class YouTubeMode {
@@ -115,6 +117,84 @@ classDiagram
         +adult() boolean
     }
 
+    class MediaBridge {
+        <<inner>>
+        +detect(String, String, String)
+        +list() String
+        +folder() String
+        +status() String
+        +cancel(String) String
+        +retry(String) String
+        +remove(String) String
+        +open(String) String
+        +clearFinished() String
+        +pickFolder()
+        +updateEngine()
+        +openPicker()
+    }
+
+    class DownloadEngine {
+        <<static>>
+        +prime(Context)
+        +fetchFormats(Context, String, FetchCallback)
+        +executeJob(Context, MediaJob, JobCallback)
+        +cancel(Context, String)
+        +updateEngine(Context, UpdateCallback)
+        +isReady() boolean
+        +statusText() String
+    }
+
+    class MediaDownloadService {
+        -ExecutorService pool
+        +onCreate()
+        +onStartCommand(Intent, int, int)
+        +onDestroy()
+        +start(Context, String)
+        +isRunning() boolean
+    }
+
+    class MediaJobStore {
+        <<static>>
+        +init(Context)
+        +get(Context, String) MediaJob
+        +all(Context) List
+        +saveNow(Context, MediaJob)
+        +persist(Context)
+        +json(Context) String
+        +recoverActive(Context, String)
+    }
+
+    class MediaPublisher {
+        <<static>>
+        +publish(Context, MediaJob, File, List) Result
+        +delete(Context, MediaJob)
+        +folderLabel(Context, String) String
+    }
+
+    class MediaInfo {
+        +title String
+        +videos List
+        +audios List
+        +subtitles List
+        +parse(String, String) MediaInfo
+    }
+
+    class MediaJob {
+        +id String
+        +url String
+        +status int
+        +progress float
+        +speed long
+        +active() boolean
+        +finished() boolean
+    }
+
+    class MediaPickerDialog {
+        +show()
+        +dismiss()
+        +refreshFolder()
+    }
+
     class WebView
     class WebViewClient
     class WebChromeClient
@@ -126,6 +206,15 @@ classDiagram
     MainActivity *-- ThemeBridge : addJavascriptInterface
     MainActivity *-- DownloadBridge : addJavascriptInterface
     MainActivity *-- AdblockBridge : addJavascriptInterface
+    MainActivity *-- MediaBridge : addJavascriptInterface
+    MainActivity --> MediaPickerDialog : opens
+    MainActivity --> MediaDownloadService : starts jobs
+    MediaPickerDialog --> MediaJob : creates
+    MediaDownloadService --> DownloadEngine : executes
+    DownloadEngine --> MediaInfo : parses formats
+    DownloadEngine --> MediaPublisher : publishes
+    DownloadEngine --> MediaJobStore : persists
+    MediaDownloadService --> MediaJobStore : persists
     MainActivity --> WebView : owns
     WebView --> WebViewClient : callbacks
     WebView --> WebChromeClient : callbacks
@@ -134,9 +223,9 @@ classDiagram
     AdBlocker o-- BloomFilter : adult
 ```
 
-`MainActivity` is the only class with an Android `Context`. `AdBlocker` and the
-filters are context-free after construction, which is what allows the blocker to
-run on the WebView background thread.
+`MainActivity` is the only class that owns the WebView and its dialogs. The
+media service, engine and publisher deliberately live outside the Activity so
+downloads survive navigation.
 
 ---
 
@@ -360,6 +449,42 @@ sequenceDiagram
 The `MiniDownloads` bridge refuses all calls unless the current URL is the
 downloads page (`downloadsPageVisible`), so a random web page cannot enumerate
 or delete the user's downloads.
+
+### 7.1 Media download flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as User
+    participant MA as MainActivity
+    participant DE as DownloadEngine
+    participant PD as MediaPickerDialog
+    participant JS as MediaJobStore
+    participant DS as MediaDownloadService
+    participant MP as MediaPublisher
+
+    U->>MA: tap toolbar Download
+    MA->>DE: fetchFormats(url)
+    DE-->>MA: MediaInfo
+    MA->>PD: show formats
+    U->>PD: choose quality / subtitles / folder
+    PD->>MA: onDownload(MediaJob)
+    MA->>JS: saveNow(job)
+    MA->>DS: startForegroundService(jobId)
+    DS->>DE: executeJob(job)
+    DE->>DE: yt-dlp → cache/media/<id>/
+    loop every progress line
+        DE-->>DS: onChanged(job)
+        DS-->>MA: notification + store flush
+    end
+    DE->>MP: publish(file, subtitles)
+    MP-->>DE: uri, name, mime
+    DE-->>DS: DONE
+    DS-->>U: completion notification
+```
+
+A web page can start this flow only through the `MiniMedia.openPicker()` bridge,
+and the picker still requires an explicit tap on **Download**.
 
 ---
 

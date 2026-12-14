@@ -23,6 +23,7 @@ try {
     --accent: #5B21F5;
     --accent2: #7C3AED;
     --accent-soft: rgba(91, 33, 245, .16);
+    --danger: #f87171;
     --shadow: 0 14px 36px rgba(0, 0, 0, .38);
   }
   html[data-theme="light"] {
@@ -36,6 +37,7 @@ try {
     --accent: #5B21F5;
     --accent2: #7C3AED;
     --accent-soft: #EFEBFF;
+    --danger: #dc2626;
     --shadow: 0 14px 30px rgba(17, 24, 39, .08);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -58,14 +60,33 @@ try {
     background: var(--accent-soft); font-size: 19px;
   }
   h1 { font-size: 22px; margin: 0; letter-spacing: -.4px; }
-  .refresh {
+  h2 { font-size: 15px; margin: 0; letter-spacing: -.2px; }
+  .refresh, .ghost {
     background: var(--surface); color: var(--text);
     border: 1px solid var(--line); border-radius: 11px;
     padding: 9px 13px; font-size: 12px; font-weight: 700;
     font-family: inherit;
   }
-  .refresh:active { background: var(--surface2); border-color: var(--accent); }
+  .ghost {
+    background: transparent; color: var(--accent);
+    padding: 7px 11px; font-size: 11px;
+  }
+  .refresh:active, .ghost:active {
+    background: var(--surface2); border-color: var(--accent);
+  }
   .sub { color: var(--dim); font-size: 12px; margin: 6px 0 20px; line-height: 1.5; }
+  .sectionHead {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin: 26px 0 8px;
+  }
+  .headBtns { display: flex; gap: 6px; }
+  .sectionHead:first-of-type { margin-top: 20px; }
+  .folderLine {
+    color: var(--dim); font-size: 11.5px; margin: 0 0 10px;
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  }
+  .folderLine b { color: var(--text); font-weight: 600; word-break: break-all; }
+  .engine { color: var(--hint); font-size: 10.5px; margin: 2px 0 0; }
   .empty {
     margin-top: 66px; text-align: center; color: var(--dim); font-size: 14px;
   }
@@ -75,13 +96,20 @@ try {
     display: flex; align-items: center; justify-content: center;
     font-size: 32px;
   }
+  .empty.small { margin: 8px 0 4px; text-align: left; font-size: 12px; }
   .item {
     background: var(--surface); border: 1px solid var(--line);
     border-radius: 17px; padding: 15px; margin-bottom: 11px;
     box-shadow: var(--shadow);
   }
+  .item.media { border-left: 3px solid var(--accent); }
   .name { font-size: 14px; font-weight: 700; word-break: break-word; line-height: 1.35; }
   .meta { color: var(--dim); font-size: 12px; margin-top: 5px; }
+  .badge {
+    display: inline-block; background: var(--accent-soft); color: var(--accent);
+    border-radius: 999px; padding: 2px 8px; font-size: 10.5px;
+    font-weight: 700; margin-left: 6px; vertical-align: 1px;
+  }
   .bar {
     height: 5px; background: var(--surface2); border-radius: 3px;
     margin-top: 12px; overflow: hidden;
@@ -90,6 +118,12 @@ try {
     display: block; height: 100%; background: var(--accent);
     border-radius: 3px; width: 0; transition: width .25s ease;
   }
+  .statusRow {
+    display: flex; justify-content: space-between; gap: 10px;
+    color: var(--dim); font-size: 11.5px; margin-top: 9px;
+  }
+  .statusRow .speed { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .errorText { color: var(--danger); font-size: 11.5px; margin-top: 7px; line-height: 1.45; }
   .actions { display: flex; gap: 8px; margin-top: 13px; }
   .actions button {
     flex: 1; border: 0; border-radius: 12px; padding: 11px;
@@ -97,11 +131,12 @@ try {
   }
   .open { background: var(--accent); color: #fff; }
   .open:active { background: var(--accent2); }
-  .delete {
+  .delete, .cancel {
     background: var(--surface2); color: var(--dim);
     border: 1px solid var(--line) !important;
   }
-  .delete:active { background: var(--accent-soft); color: var(--accent); }
+  .delete:active, .cancel:active { background: var(--accent-soft); color: var(--accent); }
+  .retry { background: var(--accent); color: #fff; }
   .actions button:active { opacity: .92; }
   .foot {
     margin-top: 28px; color: var(--hint); font-size: 11px; line-height: 1.6;
@@ -117,22 +152,50 @@ try {
       <div class="titleIcon">⬇️</div>
       <h1>Downloads</h1>
     </div>
-    <button class="refresh" onclick="refresh()">Refresh</button>
+    <button class="refresh" onclick="refreshAll()">Refresh</button>
   </div>
-  <p class="sub">Files saved from websites are stored in your phone's Downloads folder.</p>
+  <p class="sub">Video and audio saved with yt-dlp, plus files from websites.</p>
+
+  <div class="sectionHead">
+    <h2>Media downloads</h2>
+    <span class="headBtns">
+      <button class="ghost" onclick="updateEngine()">Update engine</button>
+      <button class="ghost" onclick="changeFolder()">Folder</button>
+    </span>
+  </div>
+  <div class="folderLine">Save to <b id="folder">Downloads/AdBerry</b></div>
+  <div id="media"></div>
+  <div class="engine" id="engineStatus"></div>
+
+  <div class="sectionHead">
+    <h2>Files from websites</h2>
+  </div>
   <div id="list"></div>
+
   <div class="foot">
-    In-progress downloads refresh automatically.<br>
+    Media downloads keep running in the background while you browse.<br>
     <a href="https://appassets.androidplatform.net/assets/home.html">Back to home</a>
   </div>
 </div>
 <script>
   function fmtBytes(n) {
     if (!n || n < 0) return '';
-    var units = ['B', 'KB', 'MB', 'GB'];
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'];
     var i = 0;
     while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
     return n.toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+  }
+
+  function fmtSpeed(n) {
+    if (!n || n < 0) return '';
+    return fmtBytes(n) + '/s';
+  }
+
+  function fmtEta(seconds) {
+    if (!seconds || seconds < 0) return '';
+    var m = Math.floor(seconds / 60);
+    var s = Math.round(seconds % 60);
+    return m > 0 ? m + 'm ' + s + 's' : s + 's';
   }
 
   function el(tag, cls, text) {
@@ -148,7 +211,7 @@ try {
     if (!items || !items.length) {
       var empty = el('div', 'empty');
       empty.appendChild(el('div', 'big', '\u2B07\uFE0F'));
-      empty.appendChild(el('div', null, 'No downloads yet.'));
+      empty.appendChild(el('div', null, 'No files downloaded from websites yet.'));
       list.appendChild(empty);
       return;
     }
@@ -187,7 +250,7 @@ try {
         open.onclick = function () {
           if (window.MiniDownloads) {
             window.MiniDownloads.open(it.id);
-            setTimeout(refresh, 400);
+            setTimeout(refreshAll, 400);
           }
         };
         actions.appendChild(open);
@@ -197,13 +260,114 @@ try {
         if (!window.MiniDownloads) return;
         if (confirm('Delete this download?')) {
           window.MiniDownloads.remove(it.id);
-          refresh();
+          refreshAll();
         }
       };
       actions.appendChild(del);
       card.appendChild(actions);
       list.appendChild(card);
     });
+  }
+
+  function renderMedia(items) {
+    var box = document.getElementById('media');
+    box.textContent = '';
+    if (!items || !items.length) {
+      box.appendChild(el('div', 'empty small',
+        'Open a video page, tap the download button in the toolbar, and pick a format.'));
+      return;
+    }
+    items.forEach(function (it) {
+      var card = el('div', 'item media');
+      var title = el('div', 'name', it.title || it.fileName || 'Video');
+      if (it.quality) title.appendChild(el('span', 'badge', it.quality));
+      card.appendChild(title);
+
+      var parts = [];
+      if (it.extractor) parts.push(it.extractor);
+      if (it.mode === 'audio') parts.push('Audio');
+      if (it.mode !== 'audio' && it.container) parts.push(String(it.container).toUpperCase());
+      if (it.subtitleLang) parts.push('Subtitles: ' + it.subtitleLang);
+      if (it.total > 0) {
+        parts.push(fmtBytes(it.done) + ' / ' + fmtBytes(it.total));
+      } else if (it.expected > 0) {
+        parts.push('~' + fmtBytes(it.expected));
+      }
+      if (parts.length) card.appendChild(el('div', 'meta', parts.join(' \u00B7 ')));
+
+      var active = it.status === 0 || it.status === 1 || it.status === 2;
+      var bar = el('div', 'bar');
+      var fill = el('span');
+      fill.style.width = (it.status === 3 ? 100 : Math.max(active ? 2 : 0,
+        Math.min(100, Math.round(it.progress || 0)))) + '%';
+      bar.appendChild(fill);
+      card.appendChild(bar);
+
+      var row = el('div', 'statusRow');
+      row.appendChild(el('span', null, it.statusText || 'Waiting'));
+      var right = el('span', 'speed');
+      if (active) {
+        var bits = [];
+        if (it.speed > 0) bits.push(fmtSpeed(it.speed));
+        if (it.eta > 0) bits.push('ETA ' + fmtEta(it.eta));
+        right.textContent = bits.join(' \u00B7 ');
+      } else if (it.status === 3) {
+        right.textContent = fmtBytes(it.total || it.expected || 0);
+      }
+      row.appendChild(right);
+      card.appendChild(row);
+
+      if (it.error && (it.status === 4 || it.status === 6)) {
+        card.appendChild(el('div', 'errorText', it.error));
+      }
+
+      var actions = el('div', 'actions');
+      if (active) {
+        var cancel = el('button', 'cancel', 'Cancel');
+        cancel.onclick = function () {
+          if (!window.MiniMedia) return;
+          window.MiniMedia.cancel(it.id);
+          refreshAll();
+        };
+        actions.appendChild(cancel);
+      } else if (it.status === 3) {
+        var open = el('button', 'open', 'Open');
+        open.onclick = function () {
+          if (window.MiniMedia) window.MiniMedia.open(it.id);
+        };
+        actions.appendChild(open);
+      } else {
+        var retry = el('button', 'retry', 'Retry');
+        retry.onclick = function () {
+          if (!window.MiniMedia) return;
+          window.MiniMedia.retry(it.id);
+          refreshAll();
+        };
+        actions.appendChild(retry);
+      }
+      if (!active) {
+        var del = el('button', 'delete', 'Delete');
+        del.onclick = function () {
+          if (!window.MiniMedia) return;
+          if (confirm('Delete this download' + (it.fileName ? ' and its file' : '') + '?')) {
+            window.MiniMedia.remove(it.id);
+            refreshAll();
+          }
+        };
+        actions.appendChild(del);
+      }
+      card.appendChild(actions);
+      box.appendChild(card);
+    });
+  }
+
+  function refreshMedia() {
+    try {
+      if (!window.MiniMedia) return;
+      renderMedia(JSON.parse(window.MiniMedia.list()));
+      document.getElementById('folder').textContent = window.MiniMedia.folder();
+      document.getElementById('engineStatus').textContent = window.MiniMedia.status();
+    } catch (e) {}
   }
 
   function refresh() {
@@ -218,8 +382,26 @@ try {
     }
   }
 
-  refresh();
-  setInterval(refresh, 2000);
+  function refreshAll() {
+    refresh();
+    refreshMedia();
+  }
+
+  function changeFolder() {
+    if (window.MiniMedia) window.MiniMedia.pickFolder();
+    setTimeout(refreshMedia, 700);
+  }
+
+  function updateEngine() {
+    if (!window.MiniMedia) return;
+    window.MiniMedia.updateEngine();
+    document.getElementById('engineStatus').textContent = 'Updating yt-dlp\u2026';
+    setTimeout(refreshMedia, 2000);
+  }
+
+  refreshAll();
+  setInterval(refreshMedia, 1000);
+  setInterval(refresh, 2200);
 </script>
 <script src="theme.js"></script>
 </body>

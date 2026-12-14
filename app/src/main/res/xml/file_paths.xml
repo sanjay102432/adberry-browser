@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-files-path
+        name="movies"
+        path="Movies/" />
+    <external-files-path
+        name="external"
+        path="." />
+    <external-path
+        name="public_downloads"
+        path="Download/AdBerry/" />
+    <files-path
+        name="internal"
+        path="." />
+    <cache-path
+        name="cache"
+        path="." />
+</paths>

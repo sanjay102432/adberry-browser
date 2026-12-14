@@ -4,14 +4,13 @@
 
 # AdBerry Browser
 
-**A 896 KB Android browser with a live news home screen, network-level ad blocking, a YouTube mode, an 18+ filter and secure-DNS guidance.**
+**An Android browser with a live news home screen, network-level ad blocking, a YouTube mode, an 18+ filter, secure-DNS guidance and a built-in yt-dlp/FFmpeg media downloader.**
 
 [![Release](https://img.shields.io/github/v/release/sanjay102432/adberry-browser?style=flat-square&color=7C3AED&label=release)](https://github.com/sanjay102432/adberry-browser/releases)
-[![APK](https://img.shields.io/badge/APK-896%20KB-7C3AED?style=flat-square)](https://github.com/sanjay102432/adberry-browser/releases)
+[![APK](https://img.shields.io/badge/APK-95%20MB-7C3AED?style=flat-square)](https://github.com/sanjay102432/adberry-browser/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](#-install)
 [![License](https://img.shields.io/github/license/sanjay102432/adberry-browser?style=flat-square)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/sanjay102432/adberry-browser/android-build.yml?style=flat-square&label=build)](https://github.com/sanjay102432/adberry-browser/actions)
-[![Dependencies](https://img.shields.io/badge/dependencies-1-2ea44f?style=flat-square)](app/build.gradle.kts)
 [![Telemetry](https://img.shields.io/badge/telemetry-0-2ea44f?style=flat-square)](#-privacy--permissions)
 
 [Install](#-install) · [Features](#-features) · [Architecture](#-architecture) · [Component map](#-component-map) · [Comparison](#-how-it-compares) · [Build](#-build-from-source) · [Docs](#-documentation)
@@ -21,13 +20,15 @@
 ![AdBerry banner](docs/images/banner.svg)
 
 > [!NOTE]
-> AdBerry is a **sideloaded**, single-WebView browser built for speed and a small
-> footprint. It is not on Google Play, it does not ship a custom browser engine,
+> AdBerry is a **sideloaded**, single-WebView browser built for a small, auditable
+> shell. It is not on Google Play, it does not ship a custom browser engine,
 > and it is not affiliated with Google, YouTube or any browser vendor.
 
 > [!TIP]
-> **2.6.0** brings a news-first home screen with live headlines, category
-> filters, a purple berry brand refresh, and matching light/dark themes.
+> **2.7.0** adds a built-in yt-dlp + FFmpeg media downloader: real format
+> picker (4K down to audio-only, subtitles, folder choice), a background
+> download queue and progress notifications. The APK grows to about 95 MB
+> because the engine is bundled.
 
 ---
 
@@ -66,32 +67,34 @@
 
 | | |
 |---|---|
-| **Release APK** | `AdBerry-2.6.0.apk` — **916,862 bytes (896 KB)** |
-| **Version** | `2.6.0` (`versionCode 18`) |
+| **Release APK** | `AdBerry-2.7.0.apk` - **99,151,968 bytes (about 95 MB)** |
+| **Version** | `2.7.0` (`versionCode 19`) |
 | **Package** | `com.samosa.minitube` (kept from older builds so updates install over them) |
 | **Min / target SDK** | 26 (Android 8.0) / 36 |
 | **Engine** | Android System WebView (Chromium) |
+| **Media engine** | yt-dlp + Python + FFmpeg via `youtubedl-android` 0.18.1 (arm64 + armv7) |
 | **Language** | Java 17, one Activity, no Kotlin, no Compose, no AppCompat |
-| **Dependencies** | `androidx.webkit:webkit:1.14.0` — **1** |
+| **Dependencies** | `androidx.webkit`, `androidx.core`, `androidx.documentfile`, `youtubedl-android` |
 | **Release hardening** | R8 minify + resource shrinking, unsigned metadata stripped |
 | **Telemetry / ads SDKs / analytics** | **none** |
 | **Ad/tracker hosts** | 207,598 (Bloom filter, 0.1% FPR) |
 | **Adult hosts** | 101,659 (separate Bloom filter, 0.01% FPR) |
 | **Cosmetic selectors** | 450 generic element-hiding rules |
-| **License** | MIT (code) |
+| **License** | MIT code + GPL-3.0 media engine |
 
 > [!TIP]
 > The bloated part of a browser is the engine. AdBerry reuses the WebView that
-> Android already ships, then spends its 896 KB on **policy** — Bloom filters,
-> request interception, a news reader, two small JavaScript files and a UI.
+> Android already ships, so its own shell stays under 1 MB — almost all of the
+> 95 MB APK is the optional yt-dlp/Python/FFmpeg downloader.
 
 ---
 
 ## 🧭 What AdBerry is — and isn't
 
 **It is** a fast, auditable, single-window browser for people who want ads,
-trackers and adult domains filtered without installing a 150 MB app, a VPN
-service or a pile of extensions.
+trackers and adult domains filtered without installing a heavyweight browser, a
+VPN service or a pile of extensions. It also downloads video and audio with a
+built-in yt-dlp engine.
 
 **It isn't** a Chromium fork. AdBerry is a *WebView client*: it owns the chrome,
 the navigation policy, the request filter and the injected scripts. Chromium
@@ -99,8 +102,9 @@ does the rendering, JavaScript and networking.
 
 This distinction explains almost every design choice in the repo:
 
-- **Why so small?** No engine, no image pipeline, no UI toolkit. One XML layout
-  and about 2,800 lines of Java + JavaScript.
+- **Why is the shell small?** No engine, no image pipeline, no UI toolkit. One
+  XML layout and about 4,000 lines of Java + JavaScript. The 95 MB APK is almost
+  entirely the bundled yt-dlp/Python/FFmpeg downloader.
 - **Why no extensions?** Android WebView cannot run Chrome extensions. Filter
   lists are compiled into the app instead.
 - **Why is Google sign-in limited?** Google blocks OAuth inside embedded
@@ -115,8 +119,8 @@ This distinction explains almost every design choice in the repo:
 ## 🖥️ The interface
 
 <div align="center">
-  <img src="docs/images/home-light.png" width="250" alt="AdBerry 2.6.0 home screen in the light theme">
-  <img src="docs/images/home-dark.png" width="250" alt="AdBerry 2.6.0 home screen in the dark theme">
+  <img src="docs/images/home-light.png" width="250" alt="AdBerry home screen in the light theme">
+  <img src="docs/images/home-dark.png" width="250" alt="AdBerry home screen in the dark theme">
   <br>
   <img src="docs/images/news-ai.png" width="250" alt="AdBerry AI news category with live stories">
   <img src="docs/images/menu.png" width="250" alt="AdBerry native menu">
@@ -133,7 +137,7 @@ The app is deliberately one screen:
 | **WebView** | The page, rendered with its **own** colours on a white base |
 | **Bottom bar** | **Home / YouTube / Menu** — icons only, active tab tinted purple |
 | **Home page** | Local `home.html`: search, privacy indicators, shortcuts, live news categories and feed |
-| **Menu** | Add custom shortcut, Downloads, Switch to dark theme, Desktop site, Google account, Clear browsing data, About AdBerry |
+| **Menu** | Add custom shortcut, Downloads, Download video from this page, Download folder, Switch to dark theme, Desktop site, Google account, Clear browsing data, About AdBerry |
 
 The bottom bar **hides on YouTube** (to give Shorts the full screen) and returns
 as soon as you navigate to any other host. The menu toggles the chrome between
@@ -190,12 +194,24 @@ Both filters share the same compact binary format and the same suffix walk.
   storage, resets the theme/desktop/block counter — but **keeps cookies**, so
   Google, YouTube and other signed-in sites stay logged in.
 - In-app **Downloads** page backed by Android `DownloadManager` (status, open,
-  remove).
+  remove), plus a separate section for yt-dlp media jobs.
 - Desktop-site toggle with a Windows Chrome user-agent.
 - Fullscreen video via `WebChromeClient`.
 - Opens `http`/`https` links from other apps (appears in the browser chooser).
 - Local home page works offline; custom shortcuts are stored in `localStorage`.
-- No tabs, no sync, no background services — one WebView, one window.
+- No tabs, no sync, one WebView, one window. Downloads keep running in a
+  foreground service while you browse.
+
+### Media downloads
+
+| Feature | How |
+|---|---|
+| **Detection** | `MediaUrls.java` recognises YouTube, Vimeo, Reddit, X, TikTok, SoundCloud, direct media links and ~40 other hosts. On unknown sites `media.js` reports a `<video>`/`og:video` and the toolbar Download button appears. |
+| **Real format list** | `DownloadEngine` runs `yt-dlp --dump-single-json` and `MediaInfo` parses the JSON itself (formats, sizes, codecs, subtitles) instead of relying on the library's `VideoInfo`, which hides subtitles. |
+| **Choices** | Native bottom sheet: 4K/1440p/1080p/720p/480p or Best, MP3 (FFmpeg), M4A (AAC), original audio, manual or auto-generated subtitle language, and the folder. |
+| **Progress** | `MediaDownloadService` is a `dataSync` foreground service with a three-download queue; the Downloads page polls once a second for progress, speed, ETA and size, and a low-priority notification mirrors it. |
+| **Storage** | The engine writes into the app cache, then `MediaPublisher` copies the result to a SAF tree you picked, MediaStore `Downloads/AdBerry` (API 29+), the legacy public Downloads folder, or the app's Movies folder. File names are unique and sanitised. |
+| **Recovery** | Cancel kills the yt-dlp process and deletes the temp tree. If the service dies, jobs become **Interrupted** and Retry starts them again. Nothing downloads without a tap. |
 
 ---
 
@@ -236,6 +252,13 @@ flowchart TB
         WS["WebStorage<br/>per-origin site data"]
     end
 
+    subgraph MEDIA["Media downloads"]
+        MDS["MediaDownloadService<br/>foreground · 3 workers"]
+        DE["DownloadEngine<br/>yt-dlp + FFmpeg"]
+        MP["MediaPublisher<br/>SAF · MediaStore · files"]
+        MJS["media.js<br/>page &lt;video&gt; detector"]
+    end
+
     subgraph BUILD["Offline build pipeline · Python"]
         BF["build_filters.py"]
         BA["build_adult.py"]
@@ -247,16 +270,22 @@ flowchart TB
     MA --> PR
     MA --> DM
     MA --> CK
+    MA --> MDS
     XML --> MA
     RES --> MA
     WV --> WVC
     WV --> WCC
     WVC --> AL
     WVC --> AB
+    WVC --> MJS
     AB --> BL
     WVC --> WS
     WVC --> YT
     WVC --> AC
+    MJS --> MA
+    MDS --> DE
+    DE --> MP
+    DE --> PR
     BF --> GB
     BA --> GB
     GB --> BL
@@ -316,6 +345,46 @@ back to `evaluateJavascript` on `onPageStarted` / `onPageFinished`. The scripts
 are cached in memory after the first read, so injection costs one `evaluate`
 call, not disk I/O.
 
+### Media pipeline
+
+The downloader is a native pipeline that never involves the WebView's own
+`DownloadListener`:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant DB as Download button
+    participant MA as MainActivity
+    participant DE as DownloadEngine
+    participant DS as MediaDownloadService
+    participant MP as MediaPublisher
+    participant FS as Your folder
+
+    DB->>MA: openMediaDownload()
+    MA->>DE: fetchFormats(url)
+    DE-->>MA: MediaInfo (videos, audio, subtitles)
+    MA->>MA: MediaPickerDialog
+    MA->>DS: start(jobId) + persisted MediaJob
+    DS->>DE: executeJob(job)
+    DE->>DE: yt-dlp -> cache/media/<id>/
+    DE->>MP: publish(primary, subtitles)
+    MP->>FS: SAF / MediaStore / files
+    DE-->>DS: progress + final MediaJob
+    DS-->>MA: notification, store update
+```
+
+- Jobs are plain objects persisted in SharedPreferences through `MediaJobStore`,
+  so the UI, service and notification always read the same state.
+- `DownloadEngine` owns a four-thread pool for format fetches and a separate
+  three-thread pool in the service for jobs. Engine callbacks are always posted
+  to the main thread before touching UI.
+- `--dump-single-json` output is parsed with `org.json` because subtitles are
+  not exposed by the library's typed `VideoInfo`.
+- Cancellation is both a flag and `destroyProcessById`, so a hung yt-dlp process
+  cannot keep a slot.
+- `res/raw/keep.xml` keeps `R.raw.ytdlp`; without it the resource shrinker drops
+  the bundled engine.
+
 ### Threading and storage
 
 - `shouldInterceptRequest` runs on a **WebView background thread**. `AdBlocker`
@@ -337,18 +406,26 @@ Every source file and what it owns:
 
 <table>
 <tr><th>Component</th><th>Type</th><th>Responsibility</th></tr>
-<tr><td><code>MainActivity.java</code></td><td>Java · 55 KB</td><td>The browser shell: WebView setup, URL policy, menus, clearing data, downloads, secure DNS, Restricted Mode, bridges.</td></tr>
+<tr><td><code>MainActivity.java</code></td><td>Java · 100 KB</td><td>The browser shell: WebView setup, URL policy, menus, clearing data, downloads, secure DNS, Restricted Mode, folder picker, bridges and the media picker flow.</td></tr>
 <tr><td><code>AdBlocker.java</code></td><td>Java · 7 KB</td><td>Host and URL blocking, adult main-frame block page, blocked counter. Runs on the WebView thread.</td></tr>
 <tr><td><code>BloomFilter.java</code></td><td>Java · 2.5 KB</td><td>Loads the compact binary filter and answers <code>mightContain(host)</code> with FNV-1a + djb2 double hashing.</td></tr>
-<tr><td><code>Prefs.java</code></td><td>Java · 3 KB</td><td>Typed wrapper over SharedPreferences: adblock, adult, desktop, theme, download ids.</td></tr>
+<tr><td><code>Prefs.java</code></td><td>Java · 5 KB</td><td>Typed wrapper over SharedPreferences: adblock, adult, desktop, theme, download ids, media folder.</td></tr>
 <tr><td><code>YouTubeMode.java</code></td><td>Java · 1.4 KB</td><td>Matches YouTube hosts and caches <code>yt.js</code>.</td></tr>
 <tr><td><code>AdblockScript.java</code></td><td>Java · 1 KB</td><td>Caches <code>adblock.js</code>.</td></tr>
+<tr><td><code>DownloadEngine.java</code></td><td>Java · 24 KB</td><td>yt-dlp/FFmpeg initialisation, format fetch, job execution, progress parsing, cancel/update and friendly errors.</td></tr>
+<tr><td><code>MediaDownloadService.java</code></td><td>Java · 11 KB</td><td>Foreground <code>dataSync</code> service, three-worker queue, summary and result notifications, interruption recovery.</td></tr>
+<tr><td><code>MediaJob.java</code> / <code>MediaJobStore.java</code></td><td>Java · 5 KB + 7 KB</td><td>Persisted job model and its SharedPreferences/JSON bridge.</td></tr>
+<tr><td><code>MediaInfo.java</code></td><td>Java · 11 KB</td><td>Parses <code>--dump-single-json</code>: groups video by height, picks audio and subtitles, builds labels and sizes.</td></tr>
+<tr><td><code>MediaPickerDialog.java</code></td><td>Java · 21 KB</td><td>Native bottom sheet for video/audio/subtitle/folder choice.</td></tr>
+<tr><td><code>MediaPublisher.java</code></td><td>Java · 18 KB</td><td>Copies finished files to SAF, MediaStore or the app/public Downloads folder and deletes them on request.</td></tr>
+<tr><td><code>MediaTypes.java</code> / <code>MediaUrls.java</code></td><td>Java · 3 KB + 4 KB</td><td>MIME/filename helpers; supported and DRM host lists plus the <code>media.js</code> loader.</td></tr>
 <tr><td><code>yt.js</code></td><td>JavaScript · 6.3 KB</td><td>YouTube ad metadata removal, ad CSS, skip-button clicks. No <code>JSON.stringify</code> rewrite, no deep tree walk, no <code>:has()</code>.</td></tr>
 <tr><td><code>adblock.js</code></td><td>JavaScript · 8.8 KB</td><td>450 generic cosmetic selectors with sub-frame and Google/YouTube guards.</td></tr>
+<tr><td><code>media.js</code></td><td>JavaScript · 2 KB</td><td>Reports <code>&lt;video&gt;</code> sources and <code>og:video</code> metadata so unknown sites get the Download button.</td></tr>
 <tr><td><code>blocklist.bloom</code></td><td>Binary · 364 KB</td><td>207,598 ad/tracker hosts.</td></tr>
 <tr><td><code>allowlist.bloom</code></td><td>Binary · 401 B</td><td>214 global filter exceptions.</td></tr>
 <tr><td><code>adult.bloom</code></td><td>Binary · 238 KB</td><td>101,659 adult hosts at 0.01% FPR.</td></tr>
-<tr><td><code>home.html</code> / <code>downloads.html</code></td><td>HTML</td><td>Offline start page and in-app download manager UI. Both talk to Java through <code>MiniAdblock</code>, <code>MiniDownloads</code> and <code>MiniTheme</code> bridges.</td></tr>
+<tr><td><code>home.html</code> / <code>downloads.html</code></td><td>HTML</td><td>Offline start page and in-app downloads page (browser + media jobs). Both talk to Java through <code>MiniAdblock</code>, <code>MiniDownloads</code>, <code>MiniMedia</code> and <code>MiniTheme</code> bridges.</td></tr>
 <tr><td><code>activity_main.xml</code> + <code>res/</code></td><td>XML</td><td>Top bar, WebView, icon-only bottom bar, vectors, colours and dark chrome.</td></tr>
 <tr><td><code>tools/*.py</code></td><td>Python</td><td>Offline filter compiler: merge lists, drop covered parents, generate Bloom filters and cosmetic JS.</td></tr>
 </table>
@@ -367,12 +444,13 @@ adberry-browser/
 │   ├── proguard-rules.pro
 │   └── src/main/
 │       ├── AndroidManifest.xml       # permissions, activity, link handling
-│       ├── java/com/samosa/minitube/ # 6 Java classes (see component map)
+│       ├── java/com/samosa/minitube/ # 15 Java classes (see component map)
 │       ├── assets/
 │       │   ├── home.html             # offline start page + custom shortcuts
-│       │   ├── downloads.html        # in-app download manager
+│       │   ├── downloads.html        # in-app downloads page (browser + media)
 │       │   ├── yt.js                 # YouTube document-start script
 │       │   ├── adblock.js            # cosmetic filter
+│       │   ├── media.js              # page <video>/og:video detector
 │       │   ├── theme.js              # dormant theme helper
 │       │   ├── blocklist.bloom       # 207,598 ad/tracker hosts
 │       │   ├── allowlist.bloom       # 214 exceptions
@@ -380,8 +458,10 @@ adberry-browser/
 │       │   └── icons/                # official shortcut favicons
 │       └── res/
 │           ├── layout/activity_main.xml
-│           ├── drawable/             # toolbar, nav and menu vectors
+│           ├── drawable/             # toolbar, nav, menu and download vectors
 │           ├── mipmap-*/             # launcher icon
+│           ├── raw/keep.xml          # pins R.raw.ytdlp for resource shrinking
+│           ├── xml/file_paths.xml    # FileProvider paths for saved media
 │           └── values/               # colours, strings, styles
 ├── docs/
 │   ├── ARCHITECTURE.md               # deep dive, lifecycle, threading, security
@@ -406,8 +486,8 @@ git-ignored and why — is in **[docs/FILE_STRUCTURE.md](docs/FILE_STRUCTURE.md)
 
 ## 🧬 UML
 
-A simplified view; the full diagrams (including the clear-data and YouTube
-sequences) live in **[docs/UML.md](docs/UML.md)**.
+A simplified view; the full diagrams (including the clear-data, YouTube and
+media-download sequences) live in **[docs/UML.md](docs/UML.md)**.
 
 ```mermaid
 classDiagram
@@ -457,10 +537,28 @@ classDiagram
         +script(Context) String
     }
 
+    class DownloadEngine {
+        +fetchFormats(Context, String, FetchCallback)
+        +executeJob(Context, MediaJob, JobCallback)
+        +cancel(Context, String)
+    }
+
+    class MediaDownloadService {
+        +start(Context, String)
+        +isRunning() boolean
+    }
+
+    class MediaPublisher {
+        +publish(Context, MediaJob, File, List) Result
+    }
+
     MainActivity --> AdBlocker
     MainActivity --> Prefs
     MainActivity --> YouTubeMode
     MainActivity --> AdblockScript
+    MainActivity --> MediaDownloadService
+    MediaDownloadService --> DownloadEngine
+    DownloadEngine --> MediaPublisher
     AdBlocker --> BloomFilter
 ```
 
@@ -469,45 +567,52 @@ classDiagram
 ## 🆚 How it compares
 
 Approximate figures for current Android releases; sizes vary by version, ABI and
-device. AdBerry's numbers are measured from `AdBerry-2.6.0.apk`.
+device. AdBerry's numbers are measured from `AdBerry-2.7.0.apk`.
 
 | | **AdBerry** | Chrome | Brave | Firefox | DuckDuckGo | Opera | Via |
 |---|---|---|---|---|---|---|---|
-| **Install size** | **896 KB** | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB |
+| **Install size** | **~95 MB** (engine bundled) | ~200 MB+ | ~180 MB+ | ~90 MB+ | ~40 MB+ | ~150 MB+ | ~2 MB |
 | **Engine** | System WebView | Blink | Blink | Gecko | System WebView | Blink | System WebView |
 | **Built-in ad/tracker block** | Network + cosmetic | No | Shields | Via extensions | Tracker block | Yes | Basic |
+| **Built-in media downloader** | **yt-dlp + FFmpeg, real formats** | Basic | No | No | No | No | No |
 | **YouTube in-stream ads** | JS + URL rules (best effort) | No | Partial | Via uBlock | No | No | No |
 | **18+ domain filter** | **Yes, built in** | No | No | No | No | No | No |
 | **Restricted Mode + SafeSearch** | **Yes, linked to 18+ toggle** | No | No | No | SafeSearch option | No | No |
 | **Extensions** | No (WebView limit) | No | No | **Yes** | No | No | No |
 | **Secure DNS** | Helper → system Private DNS | System | In-browser | In-browser DoH | System | In-browser | System |
 | **Google sign-in in-app** | Limited by Google | Yes | Yes | Yes | Yes | Yes | Yes |
-| **Open source** | **Yes, MIT** | No | Yes | Yes | Yes | No | No |
+| **Open source** | **Yes, MIT + GPL engine** | No | Yes | Yes | Yes | No | No |
 | **Telemetry** | **None** | Yes | Minimal | Some | None | Yes | Unknown |
 | **Min Android** | 8.0 | 8.0+ | 7.0+ | 5.0+ | 5.0+ | 7.0+ | 5.0+ |
-| **Dependencies** | **1** | Huge | Huge | Huge | Medium | Huge | Small |
 
 ### Where AdBerry wins
 
-- **Size and auditability.** 896 KB, six Java classes, two JavaScript files and
-  a Python filter compiler. You can read the whole request policy in one sitting.
+- **Auditability.** About 4,000 lines of Java + JavaScript, three Bloom filters
+  and a Python filter compiler. You can read the whole request and download
+  policy in one sitting.
 - **One app, four policies.** Ad blocking, cosmetic cleanup, an adult domain
   filter, and Restricted Mode/SafeSearch are wired together instead of requiring
   extensions, lists and settings in four places.
-- **No telemetry, no background service, no VPN.** Filtering happens inside the
-  WebView request path.
+- **A real downloader.** The media engine asks the site for its actual formats,
+  merges video+audio with FFmpeg, converts audio, saves subtitles and keeps
+  downloading in the background — no separate app, no browser extension.
+- **No telemetry, no VPN.** Filtering happens inside the WebView request path;
+  the only background service is the one you start when downloading media.
 - **Logins survive clearing.** Cache and site storage can be wiped without
   logging you out of Google or YouTube.
-- **Fast build.** One dependency; release build is about half a minute locally.
 
 ### Where AdBerry loses
 
+- **Size.** Bundling Python + yt-dlp + FFmpeg makes the APK roughly 95 MB. A
+  build without the media engine is still about 1 MB.
 - **No engine ownership.** Security and rendering are tied to the system WebView
   version. AdBerry cannot ship its own Chromium.
 - **No extensions.** uBlock Origin-class filtering and site-specific rules are
   not possible; host blocking plus 450 generic selectors cannot match it.
 - **No tabs, sync, password manager, reading list or private mode.**
 - **Google sign-in is at the mercy of Google's WebView policy.**
+- **Media downloads depend on yt-dlp updates.** YouTube changes break the engine
+  until you tap **Update engine**.
 - **Adult filtering is best-effort.** It blocks domains, not posts on mixed sites
   such as Reddit or X, and cannot catch a brand-new domain.
 - **In-stream YouTube ads are not guaranteed to disappear.** The player changes
@@ -530,21 +635,24 @@ in **[docs/COMPARISON.md](docs/COMPARISON.md)**.
 ### With adb
 
 ```powershell
-adb install -r AdBerry-2.6.0.apk
+adb install -r AdBerry-2.7.0.apk
 ```
 
 Verify the download:
 
 | | |
 |---|---|
-| **Size** | 916,862 bytes |
-| **SHA-256** | `8462803d97feb0f706bbd84557093bb7e1b50be24c80d3bb1278ba0ebcc28777` |
+| **Size** | 99,151,968 bytes |
+| **SHA-256** | `3435ada79f41794dbda0bf742493851263905d71e8e78ee16dd21c90e2f98dbe` |
 | **Signer** | `CN=MiniTube, O=Samosa, C=IN` (APK Signature Scheme v2) |
 
 > [!IMPORTANT]
 > Updates must be signed with the same key as the installed build. The package ID
-> is `com.samosa.minitube` on purpose, so 2.6.0 installs over older AdBerry builds
+> is `com.samosa.minitube` on purpose, so 2.7.0 installs over older AdBerry builds
 > and keeps shortcuts, downloads, logins and settings.
+
+The APK ships native code for `arm64-v8a` and `armeabi-v7a`. It will not install
+on x86 emulators unless they translate ARM libraries.
 
 ---
 
@@ -576,6 +684,23 @@ adberry.keyPassword=********
 ...or `ADBERRY_KEYSTORE`, `ADBERRY_STORE_PASSWORD`, `ADBERRY_KEY_ALIAS`,
 `ADBERRY_KEY_PASSWORD`. See **[docs/BUILDING.md](docs/BUILDING.md)** for the
 full guide, CI notes and troubleshooting.
+
+### Media engine artifacts
+
+The yt-dlp/Python/FFmpeg AARs are 59 MB and 139 MB and Maven Central throttles
+them on slow links; Gradle's downloader gives up when the socket stalls.
+`settings.gradle.kts` prefers an optional local mirror at `../offline-maven`
+when it exists and falls back to Google/Maven Central otherwise. Populate it
+with resumable downloads:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\fetch_media_engine.ps1
+```
+
+The script fetches `pom`, `module` and `aar` for `common`, `library` and
+`ffmpeg` 0.18.1, resumes partial files and verifies sizes. It writes to
+`D:\SAMOSA_TOOLS\offline-maven` by default (a sibling of the repo, so the
+mirror is never committed).
 
 ---
 
@@ -652,9 +777,11 @@ The only network traffic is the pages and subresources you ask for.
 
 | Permission | Why |
 |---|---|
-| `INTERNET` | Load pages |
+| `INTERNET` | Load pages and download media |
 | `ACCESS_NETWORK_STATE` | Let the system/WebView react to connectivity |
-| `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion=28`) | Save downloads on Android 8–9 only; newer versions use scoped storage through `DownloadManager` |
+| `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` | Keep yt-dlp downloads running while you browse or leave the app |
+| `POST_NOTIFICATIONS` | Download progress and completion notifications (Android 13+, asked when you start the first download) |
+| `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion=28`) | Save downloads on Android 8–9 only; newer versions use scoped storage / MediaStore |
 
 Hardening choices:
 
@@ -674,11 +801,34 @@ See **[SECURITY.md](SECURITY.md)** to report a problem.
 ## ❓ FAQ and limitations
 
 <details>
-<summary><b>Why is the APK only 896 KB?</b></summary>
+<summary><b>Why did the APK grow from 896 KB to 95 MB?</b></summary>
 
-No browser engine, no native libraries, no Compose, no AppCompat, no image
-loading library. R8 removes unused code and resources. The biggest assets are
-the three Bloom filters (~602 KB uncompressed), which compress well in the APK.
+Version 2.7.0 bundles the yt-dlp downloader: a Python runtime, the yt-dlp
+executable and FFmpeg, for both ARM architectures. The browser shell itself is
+still under 1 MB. The rest is three Bloom filters and small assets. If you do
+not need media downloads, building without the `youtubedl-android` dependencies
+restores a ~1 MB APK.
+</details>
+
+<details>
+<summary><b>Which sites can the downloader handle?</b></summary>
+
+Anything yt-dlp supports, including YouTube, Vimeo, Reddit, X, TikTok,
+SoundCloud, direct `.mp4`/`.m3u8` links and plain `<video>` pages. DRM services
+(Netflix, Prime Video, Hotstar, Zee5, SonyLIV, JioCinema, Crunchyroll) are
+refused with a clear message. Live streams may work or fail depending on the
+site; there is no live-recording UI. Use **Downloads → Update engine** when
+YouTube breaks, because yt-dlp changes faster than app releases.
+</details>
+
+<details>
+<summary><b>Is the APK still MIT?</b></summary>
+
+The app's own code is MIT. The bundled media engine is GPL-3.0, so binaries
+that include it are a combined work distributed under GPL-3.0. The
+corresponding source is this repository plus the upstream
+`youtubedl-android`, yt-dlp and FFmpeg sources. See
+**[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 </details>
 
 <details>
@@ -735,7 +885,7 @@ device-admin privileges. Menu → Secure DNS opens the system screen and copies
 <details>
 <summary><b>Why is the package still <code>com.samosa.minitube</code>?</b></summary>
 
-It is the original ID. Changing it would make 2.6.0 a different app: it would
+It is the original ID. Changing it would make 2.7.0 a different app: it would
 not install over older builds and would not keep shortcuts, downloads or logins.
 The display name is AdBerry.
 </details>
@@ -787,6 +937,12 @@ sites (Reddit, X, image search) are outside what a domain filter can solve.
 - **StevenBlack hosts** and **OISD** — adult-domain sources.
 - **Adblock for YouTube** — the extension rules that inspired the conservative
   `yt.js` port.
+- **[youtubedl-android](https://github.com/yausername/youtubedl-android)** —
+  JNI wrapper, bundled Python and FFmpeg packaging (GPL-3.0).
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** — the downloader itself
+  (Unlicense).
+- **FFmpeg** — merging and audio conversion (LGPL/GPL as configured upstream).
+- **Python** — runtime embedded by youtubedl-android (PSF license).
 - Everyone who files a useful issue with a reproducible site and a logcat line.
 
 AdBerry is not affiliated with Google, YouTube, Brave, Mozilla, DuckDuckGo,
@@ -797,6 +953,12 @@ Opera or any other vendor named in the comparison.
 ## 📄 License
 
 **MIT** for the application code — see **[LICENSE](LICENSE)**.
+
+Release APKs from 2.7.0 also bundle **GPL-3.0** components
+(`youtubedl-android`, its FFmpeg module, and the embedded yt-dlp/Python
+runtime). A binary containing them is a combined work distributed under
+GPL-3.0; the corresponding source is this repository plus the unmodified
+upstream projects. Building without the media engine keeps the binary MIT-only.
 
 Filter data embedded in the APK keeps its upstream license. If you
 redistribute the APK, keep both the MIT notice and the upstream filter
